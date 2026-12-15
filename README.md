@@ -9,7 +9,7 @@
 ## Schnellstart
 
 1. Das Quell-ZIP unter [GitHub Releases](https://github.com/kmzentral-hash/MausOrbit-Education/releases) herunterladen und vollständig in einen Ordner entpacken.
-2. `dist/index.html` doppelklicken. Kein Server und keine Installation erforderlich.
+2. start.bat ausführen.
 3. In der Spielebibliothek ein Spiel auswählen und die Runde starten. Die profilbezogenen Einstellungen und Bestleistungen können von der App lokal im Browser gespeichert und dort gelöscht werden.
 
 ## Funktionen

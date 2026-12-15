@@ -44,4 +44,4 @@ Abnahmeübersicht: [Veröffentlichungscheck](docs/RELEASE-CHECK.md) · [Testmatr
 
 ## Lizenz
 
-Eigener Projektcode unter [MIT](LICENSE). Abweichende Medien- und Drittanbieterlizenzen stehen in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) und in der [Medienherkunft](docs/MEDIENVORSCHAU.md). [MausOrbit](https://mausorbit.netlify.app/) ist das zugehörige Portfolio.
+Eigener Projektcode unter [MIT](LICENSE). Abweichende Medien- und Drittanbieterlizenzen stehen in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) und in der [Medienherkunft](docs/MEDIENVORSCHAU.md). [MausOrbit](https://mausorbitde.netlify.app/) ist das zugehörige Portfolio.

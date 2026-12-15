@@ -1,5 +1,7 @@
 # Testbericht
 
+> Adresswechsel am 15.12.2026: Die aktuelle offizielle Hauptseite ist [MausOrbit](https://mausorbitde.netlify.app/). Die unten genannten Adressen dokumentieren den damaligen Stand.
+
 Stand 14.12.2026. Ergebnisse werden nur nach tatsächlicher Ausführung eingetragen.
 
 ## Ausgeführt am 14.12.2026 (Windows / Microsoft Edge)

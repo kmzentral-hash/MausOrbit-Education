@@ -10,7 +10,7 @@ import { containsSearchText } from './accessibility-utils.js';
       html: `
       <h3>MausOrbit Education – Learning Worlds</h3>
       <p>Eine lokale Entwicklungsvorschau von MausOrbit. Diese Fassung ist für die Ausführung als heruntergeladene HTML-Datei vorgesehen.</p>
-      <p><a href="https://mausorbit.netlify.app/" target="_blank" rel="noopener noreferrer">MausOrbit-Portfolio öffnen</a> (externer Link)</p>
+      <p><a href="https://mausorbitde.netlify.app/" target="_blank" rel="noopener noreferrer">MausOrbit-Portfolio öffnen</a> (externer Link)</p>
     `,
     },
     datenschutz: {

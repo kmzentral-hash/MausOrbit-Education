@@ -1,5 +1,7 @@
 # Link-Audit – 14.12.2026
 
+> Adresswechsel am 15.12.2026: Die aktuelle offizielle Hauptseite ist [MausOrbit](https://mausorbitde.netlify.app/). Die unten genannten Adressen dokumentieren den damaligen Stand.
+
 ## Umfang
 
 Geprüft wurden Links und Routen aus den aktiven Quellständen von MausOrbit Education, `MausOrbit/web` sowie dem statischen Portfolio unter `Webseite`. Historische Backups und Archivkopien im Workspace wurden nicht geändert; sie enthalten bewusst ältere Fassungen. Die Prüfung umfasst lokale Route-/Ankerziele, relative Downloads und ausgewählte externe Linkziele.

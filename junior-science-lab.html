@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Junior Science Lab – MausOrbit Education</title>
+<style>
+  :root { --bg:#040714; --panel:rgba(12,18,40,0.92); --accent:#00f0ff; --gold:#ffd166; --ok:#06d6a0; --err:#ff5c8a; --text:#f4f7ff; }
+  body[data-skin="neon"] { --bg:#090418; --accent:#ff2a85; --gold:#00f5d4; }
+  body[data-skin="gold"] { --bg:#120d04; --accent:#ffd166; --gold:#ff9f1c; }
+  body[data-skin="ocean"] { --bg:#03151e; --accent:#38bdf8; --gold:#a7f3d0; }
+  * { box-sizing:border-box; margin:0; padding:0; user-select:none; }
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; }
+  #stars { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  #app { position:relative; z-index:1; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:14px 18px; max-width:780px; margin:0 auto; gap:12px; }
+  .hud { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--panel); border:1px solid rgba(0,240,255,0.3); border-radius:14px; padding:10px 14px; }
+  .hud-title { font-weight:800; color:var(--accent); font-size:1.05rem; }
+  .hud-stats { display:flex; gap:14px; font-weight:700; color:var(--gold); font-size:0.92rem; }
+  .skin-select { background:rgba(255,255,255,0.08); color:var(--text); border:1px solid var(--accent); border-radius:8px; padding:5px 10px; font-size:0.85rem; font-weight:600; cursor:pointer; }
+  .card { background:var(--panel); border:1px solid rgba(0,240,255,0.35); border-radius:18px; padding:22px; text-align:center; margin:auto 0; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
+  .q-text { font-size:clamp(1.05rem,2.4vw,1.35rem); font-weight:800; color:var(--gold); margin-bottom:18px; line-height:1.35; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
+  .opt-btn { background:rgba(255,255,255,0.06); border:2px solid rgba(0,240,255,0.35); border-radius:14px; padding:14px 16px; color:var(--text); font-size:1rem; font-weight:700; cursor:pointer; transition:all 0.15s ease; }
+  .opt-btn:hover { border-color:var(--accent); background:rgba(0,240,255,0.12); transform:translateY(-2px); }
+  .opt-btn.ok { background:rgba(6,214,160,0.22); border-color:var(--ok); color:#fff; }
+  .opt-btn.err { background:rgba(255,92,138,0.22); border-color:var(--err); color:#fff; }
+  .fb { margin-top:14px; min-height:1.4em; font-weight:700; font-size:0.95rem; }
+  .fb.ok { color:var(--ok); }
+  .fb.err { color:var(--err); }
+  .restart { margin-top:12px; background:linear-gradient(135deg,var(--accent),#00a8ff); color:#041022; border:none; border-radius:10px; padding:10px 18px; font-weight:800; cursor:pointer; display:none; }
+</style>
+</head>
+<body data-skin="space">
+<canvas id="stars"></canvas>
+<div id="app">
+  <div class="hud">
+    <div class="hud-title">🔬 Junior Science Lab</div>
+    <div class="hud-stats"><span id="roundEl">Runde 1</span><span id="scoreEl">Punkte: 0</span></div>
+    <select id="skinSel" class="skin-select" aria-label="Skin wählen">
+      <option value="space">🌌 Weltraum (Standard)</option>
+      <option value="neon">⚡ Neon-Cyber</option>
+      <option value="gold">☀️ Sonnen-Gold</option>
+      <option value="ocean">🌊 Tiefsee</option>
+    </select>
+  </div>
+  <div class="card">
+    <div id="qText" class="q-text"></div>
+    <div id="opts" class="opts"></div>
+    <div id="fb" class="fb"></div>
+    <button id="restartBtn" class="restart" type="button">🔄 Nochmal spielen</button>
+  </div>
+  <div style="text-align:center;font-size:0.82rem;color:#9eb0d6;">MausOrbit Education • Grundschul-Challenge</div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const c = document.getElementById('stars'), ctx = c.getContext('2d');
+  let stars = [];
+  function resize() {
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({length:95}, () => ({x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*1.7+0.4, s:Math.random()*0.35+0.1}));
+  }
+  addEventListener('resize', resize); resize();
+  (function loop() {
+    ctx.clearRect(0,0,c.width,c.height); ctx.fillStyle='#fff';
+    stars.forEach(st => { st.y+=st.s; if(st.y>c.height){st.y=0;st.x=Math.random()*c.width;} ctx.globalAlpha=0.5; ctx.beginPath(); ctx.arc(st.x,st.y,st.r,0,Math.PI*2); ctx.fill(); });
+    requestAnimationFrame(loop);
+  })();
+
+  let actx = null;
+  function beep(f, d, t='sine') {
+    try {
+      actx = actx || new (AudioContext || webkitAudioContext)();
+      if (actx.state==='suspended') actx.resume();
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=t; o.frequency.value=f; g.gain.setValueAtTime(0.08, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+d);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
+    } catch {}
+  }
+
+  const QUESTIONS = [{"q":"Was passiert mit flüssigem Wasser in einem Gefrierfach?","opts":["Es wird zu Eis","Es wird zu Sand","Es wird zu Holz","Es wird zu Metall"],"ans":0},{"q":"Wie heißt der Übergang von flüssigem Wasser zu Wasserdampf?","opts":["Verdunstung","Gefrieren","Schmelzen","Kondensation"],"ans":0},{"q":"Wie heißt es, wenn Wasserdampf zu kleinen Wassertröpfchen wird?","opts":["Kondensation","Verdunstung","Schmelzen","Filtern"],"ans":0},{"q":"Was entsteht, wenn Eis warm wird?","opts":["Flüssiges Wasser","Salz","Luft","Papier"],"ans":0},{"q":"Welches Material wird von einem Magneten angezogen?","opts":["Eisen","Holz","Glas","Papier"],"ans":0},{"q":"Was kann ein Magnet anziehen?","opts":["Eine Büroklammer aus Stahl","Ein Blatt Papier","Ein Holzlöffel","Ein Glasbecher"],"ans":0},{"q":"Was passiert oft, wenn Sonnenlicht auf einen undurchsichtigen Gegenstand trifft?","opts":["Hinter ihm entsteht ein Schatten","Der Gegenstand wird durchsichtig","Der Schatten leuchtet selbst","Der Gegenstand verschwindet"],"ans":0},{"q":"Was brauchen grüne Pflanzen für ihr Wachstum?","opts":["Licht und Wasser","Batterien und Sand","Plastik und Salz","Nur Dunkelheit"],"ans":0},{"q":"Welcher Pflanzenteil nimmt meist Wasser aus dem Boden auf?","opts":["Die Wurzel","Die Blüte","Der Samen","Die Frucht"],"ans":0},{"q":"Welcher Pflanzenteil fängt besonders viel Licht auf?","opts":["Das Blatt","Die Wurzelspitze","Der Samen","Die Frucht"],"ans":0},{"q":"Was kann aus einem passenden Samen wachsen?","opts":["Eine Pflanze","Ein Stein","Ein Wassertropfen","Ein Magnet"],"ans":0},{"q":"Was entsteht bei vielen Pflanzen später aus der Blüte?","opts":["Eine Frucht mit Samen","Ein Werkzeug","Ein Blatt aus Metall","Ein Magnet"],"ans":0},{"q":"Was ist die Sonne?","opts":["Ein Stern","Ein Planet","Ein Mond","Ein Komet"],"ans":0},{"q":"Was verursacht Tag und Nacht auf der Erde?","opts":["Die Drehung der Erde","Die Drehung des Mondes um sich selbst","Wolken","Der Wind"],"ans":0},{"q":"Was umkreist die Erde?","opts":["Der Mond","Der Mars","Die Sonne in einem Monat","Der Saturn"],"ans":0},{"q":"Wodurch wird ein Gegenstand nach unten gezogen?","opts":["Durch die Schwerkraft","Durch Licht","Durch Schall","Durch Farbe"],"ans":0},{"q":"Was ist eine Kraft?","opts":["Ein Schieben oder Ziehen","Eine Farbe","Ein Geräusch","Ein Schatten"],"ans":0},{"q":"Was kann Reibung bewirken?","opts":["Bewegung wird gebremst","Gegenstände werden durchsichtig","Wasser wird zu Licht","Magnete verschwinden"],"ans":0},{"q":"Wodurch entsteht ein Ton?","opts":["Durch Schwingungen","Durch Schatten","Durch Farbe","Durch Geruch"],"ans":0},{"q":"Wodurch kann ein Ton lauter werden?","opts":["Durch stärkere Schwingungen","Durch weniger Licht","Durch eine andere Farbe","Durch einen Schatten"],"ans":0},{"q":"Was braucht Schall, um sich auszubreiten?","opts":["Ein Material wie Luft oder Wasser","Völlige Leere ohne Teilchen","Nur Licht","Nur Schatten"],"ans":0},{"q":"Womit misst man die Temperatur?","opts":["Mit einem Thermometer","Mit einem Lineal","Mit einem Kompass","Mit einer Waage"],"ans":0},{"q":"Womit kann man eine Richtung bestimmen?","opts":["Mit einem Kompass","Mit einem Thermometer","Mit einem Becher","Mit einer Lupe"],"ans":0},{"q":"Was zeigt eine Waage an?","opts":["Wie schwer etwas ist","Wie warm etwas ist","Wie lang etwas ist","Welche Farbe es hat"],"ans":0},{"q":"Was zeigt ein Lineal?","opts":["Längen","Temperatur","Lautstärke","Windrichtung"],"ans":0},{"q":"Was passiert, wenn man Salz in Wasser rührt?","opts":["Das Salz löst sich darin auf","Das Salz wird zu Holz","Das Wasser wird zu Metall","Das Salz wird zu Luft"],"ans":0},{"q":"Was passiert mit Sand in Wasser meistens?","opts":["Er löst sich nicht auf und kann sich absetzen","Er wird zu Zucker","Er verschwindet als Gas","Er wird durchsichtig"],"ans":0},{"q":"Welche Mischung lässt Zucker verschwinden, wenn man ihn gut umrührt?","opts":["Zucker in Wasser","Zucker in trockenem Sand","Zucker in einem leeren Glas","Zucker in einem Holzklotz"],"ans":0},{"q":"Was bedeutet durchsichtig bei einem Material?","opts":["Man kann hindurchsehen","Es zieht Eisen an","Es ist immer weich","Es macht selbst Licht"],"ans":0},{"q":"Was bedeutet undurchsichtig?","opts":["Man kann nicht hindurchsehen","Es ist immer flüssig","Es ist immer magnetisch","Es ist immer warm"],"ans":0},{"q":"Was kann Luft in einem Ballon tun?","opts":["Sie füllt den Ballon und dehnt ihn aus","Sie macht den Ballon aus Metall","Sie verwandelt ihn in Wasser","Sie nimmt ihm jede Form"],"ans":0},{"q":"Wie kann man zeigen, dass Luft Platz braucht?","opts":["Einen Ballon aufblasen","Ein Blatt falten","Ein Glas bemalen","Einen Stein wiegen"],"ans":0},{"q":"Wie wird ein Stromkreis geschlossen?","opts":["Wenn ein durchgehender Weg für den Strom besteht","Wenn das Kabel unterbrochen ist","Wenn die Batterie fehlt","Wenn der Schalter offen bleibt"],"ans":0},{"q":"Wozu dient eine Batterie in einem einfachen Stromkreis?","opts":["Sie liefert elektrische Energie","Sie misst die Länge","Sie macht Wasser gefrieren","Sie zieht Holz an"],"ans":0},{"q":"Was kann in einem geschlossenen Stromkreis leuchten?","opts":["Eine passende Glühlampe","Ein Papierblatt","Ein Holzlöffel","Ein Stein"],"ans":0},{"q":"Was passiert bei einem offenen Schalter in einem einfachen Stromkreis?","opts":["Der Stromkreis ist unterbrochen","Die Lampe wird zu einem Magneten","Die Batterie wird zu Wasser","Der Stromkreis wird länger von selbst"],"ans":0},{"q":"Wodurch können sich Wolken bilden?","opts":["Wasserdampf kühlt ab und kondensiert zu Tröpfchen","Steine verdampfen","Sand gefriert zu Luft","Sonnenlicht wird zu Wasser"],"ans":0},{"q":"Wie kommt Regen aus Wolken zur Erde?","opts":["Als Niederschlag","Als Magnetkraft","Als Schall","Als Schatten"],"ans":0},{"q":"Was treibt viel Verdunstung von Wasser auf der Erde an?","opts":["Die Wärme der Sonne","Mondlicht allein","Schall","Magnete"],"ans":0},{"q":"Was kann passieren, wenn Wasser stark erwärmt wird?","opts":["Es verdunstet schneller","Es wird zu Eisen","Es wird zu Sand","Es verliert jede Bewegung"],"ans":0},{"q":"Was ist ein guter Beobachtungsschritt beim Experiment?","opts":["Genau hinschauen und Ergebnisse notieren","Vorher das Ergebnis erfinden","Alle Messwerte löschen","Nur raten"],"ans":0},{"q":"Warum verändert man bei einem fairen Experiment möglichst nur einen Faktor?","opts":["Damit man besser erkennt, was die Veränderung bewirkt","Damit nichts beobachtet werden kann","Damit alle Dinge gleich aussehen","Damit es keine Ergebnisse gibt"],"ans":0},{"q":"Was bedeutet eine Vermutung in einem Experiment?","opts":["Eine Idee, die man anschließend überprüft","Ein Ergebnis, das nie getestet wird","Eine Messskala","Ein Werkzeug zum Schneiden"],"ans":0},{"q":"Was zeigt ein Schatten an?","opts":["Licht wird von einem Gegenstand teilweise blockiert","Der Gegenstand erzeugt immer Licht","Die Sonne ist verschwunden","Luft ist fest"],"ans":0},{"q":"Was ist eine Lichtquelle?","opts":["Ein Gegenstand, der selbst Licht aussendet","Ein Spiegel, der Licht nur zurückwirft","Ein Schatten","Ein dunkler Raum"],"ans":0},{"q":"Was macht ein Spiegel mit Licht?","opts":["Er wirft Licht zurück","Er trinkt Licht","Er macht Schall","Er verwandelt Licht in Wasser"],"ans":0},{"q":"Welche Farbe entsteht beim Mischen von blauer und gelber Farbe?","opts":["Grün","Lila","Orange","Schwarz"],"ans":0},{"q":"Was kann ein Sonnenschutz draußen verringern?","opts":["Die Menge direkten Sonnenlichts, die auf einen Bereich fällt","Die Schwerkraft","Die Länge eines Lineals","Die Zahl der Jahreszeiten"],"ans":0},{"q":"Was beobachten wir, wenn ein Gegenstand im Wasser schwimmt?","opts":["Er bleibt teilweise an der Wasseroberfläche","Er wird sofort zu Eis","Er löst sich immer auf","Er wird magnetisch"],"ans":0},{"q":"Was ist eine Beobachtung?","opts":["Etwas, das man mit Sinnen oder Messgeräten feststellt","Eine Vermutung ohne Prüfung","Ein erfundener Wert","Eine Frage ohne Untersuchung"],"ans":0}];
+  let order=[], idx=0, score=0, locked=false;
+  const qText=document.getElementById('qText'), optsEl=document.getElementById('opts'), fb=document.getElementById('fb'), roundEl=document.getElementById('roundEl'), scoreEl=document.getElementById('scoreEl'), restartBtn=document.getElementById('restartBtn');
+
+  document.getElementById('skinSel').addEventListener('change', e => { document.body.setAttribute('data-skin', e.target.value); beep(520,0.06); });
+
+  function shuffle(items) {
+    for (let i=items.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [items[i],items[j]]=[items[j],items[i]]; }
+    return items;
+  }
+  function start() {
+    const roundCount=Math.max(1,Math.min(50,Number(window.__MAUSORBIT_GAME_SETUP__?.setting)||50)); order=shuffle([...QUESTIONS]).slice(0,roundCount); idx=0; score=0; locked=false;
+    restartBtn.style.display='none'; show();
+  }
+
+  const feedbackPicture = window.MausOrbitPictures?.slot(fb);
+  function show() {
+    window.MausOrbitPictures?.clear(feedbackPicture);
+    roundEl.textContent='Runde '+Math.min(idx+1,order.length)+'/'+order.length;
+    scoreEl.textContent='Punkte: '+score;
+    if (idx>=order.length) {
+      qText.textContent='🎉 Geschafft! '+score+' von '+(order.length*10)+' Punkten!';
+      optsEl.innerHTML=''; fb.textContent='Super gemacht!'; fb.className='fb ok';
+      restartBtn.style.display='inline-block'; beep(660,0.16,'triangle'); return;
+    }
+    const cur=order[idx];
+    qText.textContent=cur.q; fb.textContent=''; fb.className='fb'; optsEl.innerHTML='';
+    const choices=shuffle(cur.opts.map((label,index)=>({label,correct:index===cur.ans})));
+    window.MausOrbitTaskEngine.mountFlyingChoiceRunner(optsEl, choices, (choice, button) => {
+      const { correct } = choice;
+      if(locked) return;
+      if(correct) {
+        locked=true; score+=10; button.classList.add('ok'); fb.textContent='✅ Richtig! +10 Punkte'; fb.className='fb ok';
+        const pictureId = /\bmagnet\w*/i.test(cur.q) ? 'S01' : /\b(schatten|lichtquelle)\w*/i.test(cur.q) ? 'S03' : null;
+        window.MausOrbitPictures?.put(feedbackPicture, pictureId, 'context');
+        beep(587,0.1,'triangle'); setTimeout(()=>beep(880,0.14,'triangle'),90);
+        setTimeout(()=>{ idx++; locked=false; show(); }, 750);
+      } else {
+        button.classList.add('err'); fb.textContent='❌ Leider falsch – versuche es noch einmal!'; fb.className='fb err';
+        beep(180,0.18,'sawtooth');
+      }
+    });
+  }
+  restartBtn.onclick=start;
+  start();
+})();
+</script>
+</body>
+</html>

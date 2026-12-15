@@ -1,0 +1,24 @@
+name: Alphabet Racer ? Offline-Abnahme
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  alphabet-racer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run build:alphabet
+      - run: npm run check:alphabet
+      - run: pip install -r tests/requirements.txt
+      - run: python -m playwright install chromium
+      - run: python tests/alphabet-racer.py

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Insel der Gefühle – MausOrbit Education</title>
+<style>
+  :root { --bg:#040714; --panel:rgba(12,18,40,0.92); --accent:#00f0ff; --gold:#ffd166; --ok:#06d6a0; --err:#ff5c8a; --text:#f4f7ff; }
+  body[data-skin="neon"] { --bg:#090418; --accent:#ff2a85; --gold:#00f5d4; }
+  body[data-skin="gold"] { --bg:#120d04; --accent:#ffd166; --gold:#ff9f1c; }
+  body[data-skin="ocean"] { --bg:#03151e; --accent:#38bdf8; --gold:#a7f3d0; }
+  * { box-sizing:border-box; margin:0; padding:0; user-select:none; }
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; }
+  #stars { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  #app { overflow-y:auto; overscroll-behavior:contain; position:relative; z-index:1; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:14px 18px; max-width:780px; margin:0 auto; gap:12px; }
+  .hud { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--panel); border:1px solid rgba(0,240,255,0.3); border-radius:14px; padding:10px 14px; }
+  .hud-title { font-weight:800; color:var(--accent); font-size:1.05rem; }
+  .hud-stats { display:flex; gap:14px; font-weight:700; color:var(--gold); font-size:0.92rem; }
+  .skin-select { background:rgba(255,255,255,0.08); color:var(--text); border:1px solid var(--accent); border-radius:8px; padding:5px 10px; font-size:0.85rem; font-weight:600; cursor:pointer; }
+  .card { background:var(--panel); border:1px solid rgba(0,240,255,0.35); border-radius:18px; padding:22px; text-align:center; margin:auto 0; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
+  .q-text { font-size:clamp(1.05rem,2.4vw,1.35rem); font-weight:800; color:var(--gold); margin-bottom:18px; line-height:1.35; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
+  .opt-btn { background:rgba(255,255,255,0.06); border:2px solid rgba(0,240,255,0.35); border-radius:14px; padding:14px 16px; color:var(--text); font-size:1rem; font-weight:700; cursor:pointer; transition:all 0.15s ease; }
+  .opt-btn:hover { border-color:var(--accent); background:rgba(0,240,255,0.12); transform:translateY(-2px); }
+  .opt-btn:disabled { cursor:default; opacity:.72; }
+  .fb { margin-top:14px; min-height:1.4em; font-weight:700; font-size:0.95rem; }
+  .fb { color:var(--text); line-height:1.55; }
+  .restart, .next { margin-top:12px; background:linear-gradient(135deg,var(--accent),#00a8ff); color:#041022; border:none; border-radius:10px; padding:12px 20px; font-size:1rem; font-weight:800; cursor:pointer; }
+  [hidden] { display:none !important; }
+  @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation:none !important; transition:none !important; scroll-behavior:auto !important; } }
+</style>
+</head>
+<body data-skin="space">
+<canvas id="stars"></canvas>
+<div id="app">
+  <div class="hud">
+    <div class="hud-title">🏝️ Insel der Gefühle</div>
+    <div class="hud-stats"><span id="roundEl">Situation 1/8</span><span id="profileEl">Klasse 1</span></div>
+      <select id="skinSel" class="skin-select" aria-label="Skin wählen">
+      <option value="space">🌌 Weltraum (Standard)</option>
+      <option value="neon">⚡ Neon-Cyber</option>
+      <option value="gold">☀️ Sonnen-Gold</option>
+      <option value="ocean">🌊 Tiefsee</option>
+    </select>
+  </div>
+  <div class="card">
+    <div id="qText" class="q-text" aria-live="polite"></div>
+    <div id="opts" class="opts"></div>
+    <div id="fb" class="fb" role="status" aria-atomic="true"></div>
+    <button id="nextBtn" class="next" type="button" hidden>Weiter</button>
+    <button id="restartBtn" class="restart" type="button" hidden>Noch eine Runde</button>
+  </div>
+  <div style="text-align:center;font-size:0.9rem;color:#c5d3eb;">Gefühle sind okay. Es gibt nicht nur eine passende Reaktion.</div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const c = document.getElementById('stars'), ctx = c.getContext('2d');
+  let stars = [];
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  function resize() {
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({length:95}, () => ({x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*1.7+0.4, s:Math.random()*0.35+0.1}));
+  }
+  addEventListener('resize', resize); resize();
+  (function loop() {
+    ctx.clearRect(0,0,c.width,c.height); ctx.fillStyle='#fff';
+    stars.forEach(st => { if(!reduceMotion.matches){st.y+=st.s;if(st.y>c.height){st.y=0;st.x=Math.random()*c.width;}} ctx.globalAlpha=0.5; ctx.beginPath(); ctx.arc(st.x,st.y,st.r,0,Math.PI*2); ctx.fill(); });
+    requestAnimationFrame(loop);
+  })();
+
+  let actx = null;
+  function beep(f, d, t='sine') {
+    try {
+      actx = actx || new (AudioContext || webkitAudioContext)();
+      if (actx.state==='suspended') actx.resume();
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=t; o.frequency.value=f; g.gain.setValueAtTime(0.08, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+d);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
+    } catch {}
+  }
+
+  const SITUATIONS = [
+    {id:'g1-01',grade:1,q:'In der Pause spielen Kinder Fangen. Du möchtest mitspielen. Was könntest du tun?',choices:['Fragen, ob du bei der nächsten Runde mitmachen kannst.','Erst zuschauen und dann einen passenden Moment zum Fragen wählen.','Eine eigene Spielidee vorschlagen und sehen, ob andere mitmachen möchten.'],reflection:'Du kannst fragen, beobachten oder eine Idee anbieten. Die anderen dürfen antworten; ihr könnt gemeinsam eine Lösung finden.'},
+    {id:'g1-02',grade:1,q:'Ein Kind aus deiner Klasse ist traurig, weil sein Bauwerk umgefallen ist. Was könntest du tun?',choices:['Fragen, ob das Kind erzählen oder lieber erst einmal Ruhe haben möchte.','Anbieten, beim Wiederaufbauen zu helfen.','Daneben bleiben und zuhören, wenn das Kind sprechen möchte.'],reflection:'Menschen brauchen Verschiedenes: Zuhören, Hilfe oder etwas Ruhe. Nachfragen hilft, das herauszufinden.'},
+    {id:'g1-03',grade:1,q:'Dein Bild sieht anders aus als geplant. Wie möchtest du weitermachen?',choices:['Eine Pause machen und später noch einmal schauen.','Jemanden um eine Idee bitten.','Das Bild verändern und daraus etwas Neues machen.'],reflection:'Ein Plan darf sich ändern. Eine Pause, eine Idee oder ein neuer Versuch können alle hilfreich sein.'},
+    {id:'g1-04',grade:1,q:'Du wartest darauf, beim Spiel an die Reihe zu kommen. Was hilft dir beim Warten?',choices:['Die Reihenfolge noch einmal gemeinsam anschauen.','Währenddessen beobachten, wie das Spiel funktioniert.','Eine kurze Bewegungspause machen und dann zurückkommen.'],reflection:'Warten kann sich unterschiedlich anfühlen. Eine klare Reihenfolge oder eine kleine Pause kann Orientierung geben.'},
+    {id:'g1-05',grade:1,q:'Heute sitzt du neben einem anderen Kind als sonst. Wie kannst du anfangen?',choices:['Hallo sagen und dich vorstellen.','Fragen, welches Spiel das Kind gern mag.','Erst einmal freundlich zuhören und schauen, worüber ihr sprechen möchtet.'],reflection:'Ein Gespräch kann mit einem Gruß, einer Frage oder aufmerksamem Zuhören beginnen.'},
+    {id:'g1-06',grade:1,q:'Im Klassenraum ist es gerade laut und du kannst dich schwer konzentrieren. Was könntest du tun?',choices:['Die Lehrkraft um einen ruhigeren Platz bitten.','Eine kurze, vereinbarte Pause machen.','Leise sagen, dass du gerade Ruhe brauchst.'],reflection:'Du darfst sagen, was dir hilft. Eine erwachsene Bezugsperson kann mit dir eine passende Möglichkeit suchen.'},
+    {id:'g1-07',grade:1,q:'Du findest dein Lesebuch nicht und wirst langsam unruhig. Was ist ein nächster Schritt?',choices:['An den letzten Platz denken, an dem du es benutzt hast.','Ein Kind oder eine erwachsene Person um Hilfe bitten.','Erst die vereinbarten Ablageorte prüfen.'],reflection:'Schrittweises Suchen und um Hilfe bitten sind beide gute Wege, wenn etwas fehlt.'},
+    {id:'g1-08',grade:1,q:'Dein Partner erklärt eine Spielregel sehr schnell. Was könntest du sagen?',choices:['„Kannst du die Regel bitte noch einmal langsam erklären?“','Bitten, die Regel gemeinsam auszuprobieren.','Nachfragen, was zuerst passiert.'],reflection:'Nachfragen ist erlaubt. Eine Regel kann wiederholt, gezeigt oder in kleinen Schritten erklärt werden.'},
+    {id:'g1-09',grade:1,q:'Zwei Kinder möchten im Rollenspiel verschiedene Rollen übernehmen. Wie könnt ihr weiterkommen?',choices:['Die Rollen in der nächsten Runde tauschen.','Eine dritte Rolle erfinden, die beide Ideen verbindet.','Kurz besprechen, welche Reihenfolge für alle passt.'],reflection:'Abwechseln, verbinden und gemeinsam planen helfen, wenn mehrere Wünsche zusammenkommen.'},
+    {id:'g1-10',grade:1,q:'Dein jüngeres Geschwisterkind fasst dein Bauwerk an. Was könntest du tun?',choices:['Ruhig sagen, dass du vorher gefragt werden möchtest.','Einen Platz vorschlagen, an dem gemeinsam gebaut werden kann.','Eine erwachsene Person bitten, euch beim Absprechen zu helfen.'],reflection:'Du darfst Grenzen nennen und zugleich nach einer Lösung suchen, die für beide passt.'},
+    {id:'g1-11',grade:1,q:'Ein Freund möchte heute lieber allein spielen. Was könntest du tun?',choices:['Akzeptieren und fragen, ob ihr später wieder spielen möchtet.','Dir für jetzt eine andere Beschäftigung suchen.','Fragen, ob der Freund kurz sagen möchte, was er braucht.'],reflection:'Alleinsein zu wünschen ist in Ordnung. Freundschaft bedeutet nicht, jederzeit dasselbe tun zu müssen.'},
+    {id:'g1-12',grade:1,q:'Du bist vor einem kleinen Auftritt in der Klasse aufgeregt. Was könnte dir helfen?',choices:['Den Anfang noch einmal leise üben.','Eine vertraute Person um Unterstützung bitten.','Langsam atmen und dir Zeit lassen.'],reflection:'Aufregung darf da sein. Üben, Unterstützung und ruhiges Atmen sind mögliche Hilfen.'},
+    {id:'g1-13',grade:1,q:'Ein Kind sagt, es tut ihm leid. Du bist noch nicht sicher, wie du dich fühlst. Was kannst du tun?',choices:['Sagen, dass du noch etwas Zeit brauchst.','Erklären, was dich geärgert hat.','Zuhören und später entscheiden, ob ihr weiterspielen möchtet.'],reflection:'Eine Entschuldigung muss nicht sofort alles lösen. Gefühle und Vertrauen können Zeit brauchen.'},
+
+    {id:'g2-01',grade:2,q:'Bei einem Spiel in der Pause sind die Gruppen schon eingeteilt. Du würdest gern dazugehören. Welche Möglichkeit passt?',choices:['Fragen, ob du bei der nächsten Runde mitspielen kannst.','Vorschlagen, die Gruppen für eine weitere Runde neu zu mischen.','Mit jemandem ein anderes Spiel beginnen und später noch einmal fragen.'],reflection:'Es gibt mehrere Wege, mit einer Situation umzugehen. Eine freundliche Frage kann klären, was gerade möglich ist.'},
+    {id:'g2-02',grade:2,q:'In einer Gruppenarbeit erledigt ein Kind fast alles. Wie könnt ihr die Arbeit fairer aufteilen?',choices:['Gemeinsam aufschreiben, welche Aufgaben noch offen sind.','Jede Person wählen lassen, womit sie anfangen möchte.','Die Lehrkraft um Hilfe bei der Aufgabenverteilung bitten.'],reflection:'Sichtbare Aufgaben und ein kurzes Gespräch helfen, Arbeit fair zu verteilen.'},
+    {id:'g2-03',grade:2,q:'Die Regeln eines Spiels ändern sich mitten in der Runde und du bist verwirrt. Was könntest du tun?',choices:['Um eine kurze Erklärung für alle bitten.','Fragen, ob ihr diese Runde noch nach den alten Regeln beendet.','Die neue Regel einmal gemeinsam ausprobieren.'],reflection:'Wenn Regeln unklar sind, darf die Gruppe anhalten und gemeinsam entscheiden, wie es weitergeht.'},
+    {id:'g2-04',grade:2,q:'Ein Freund antwortet heute kaum auf deine Fragen. Was könntest du tun?',choices:['Fragen, ob gerade etwas los ist oder ob er Ruhe möchte.','Etwas Zeit lassen und später noch einmal nachfragen.','Einer vertrauten erwachsenen Person sagen, dass du dir Gedanken machst.'],reflection:'Es kann viele Gründe für Schweigen geben. Nachfragen ohne Druck und Zeit lassen sind mögliche Schritte.'},
+    {id:'g2-05',grade:2,q:'Du hast bei einer Aufgabe ein anderes Ergebnis als erwartet. Wie möchtest du damit umgehen?',choices:['Deinen Rechenweg noch einmal Schritt für Schritt prüfen.','Jemanden bitten, den Weg mit dir zu vergleichen.','Eine Pause machen und danach neu anfangen.'],reflection:'Ein unerwartetes Ergebnis ist ein Anlass zum Prüfen und Lernen, kein Urteil über dich.'},
+    {id:'g2-06',grade:2,q:'In einer Gesprächsrunde wirst du mehrfach unterbrochen. Was kannst du ausprobieren?',choices:['Um einen Moment bitten, damit du deinen Gedanken beenden kannst.','Deine Idee später noch einmal kurz sagen.','Die Gesprächsregel gemeinsam in Erinnerung rufen.'],reflection:'Gesprächsregeln sollen allen helfen, gehört zu werden. Du darfst freundlich um Redezeit bitten.'},
+    {id:'g2-07',grade:2,q:'Ein Witz über dich fühlt sich für dich nicht gut an. Was könntest du sagen oder tun?',choices:['Sagen, dass du diesen Witz nicht magst.','Mit einer vertrauten Person darüber sprechen.','Abstand nehmen und später entscheiden, ob du darüber reden möchtest.'],reflection:'Du darfst sagen, wie etwas bei dir ankommt. Wenn es weitergeht oder dich belastet, hole dir Unterstützung.'},
+    {id:'g2-08',grade:2,q:'Du weißt bei einer Aufgabe nicht, wie du beginnen sollst. Wie findest du einen Start?',choices:['Die erste Teilaufgabe gemeinsam lesen.','Um ein Beispiel oder eine Erklärung bitten.','Zuerst notieren, was du schon weißt.'],reflection:'Eine Aufgabe in Schritte zu teilen oder nach einem Beispiel zu fragen kann den Einstieg erleichtern.'},
+    {id:'g2-09',grade:2,q:'Du und ein Freund möchtet verschiedene Spiele spielen. Was könnte für euch funktionieren?',choices:['Heute ein Spiel wählen und beim nächsten Mal wechseln.','Ein Spiel finden, das Elemente aus beiden Ideen enthält.','Eine Weile getrennt spielen und später wieder zusammenkommen.'],reflection:'Freundinnen und Freunde müssen nicht immer dasselbe mögen. Abwechseln oder getrennte Zeit sind in Ordnung.'},
+    {id:'g2-10',grade:2,q:'Du verlierst bei einem Brettspiel und merkst, dass du enttäuscht bist. Was hilft dir?',choices:['Kurz sagen, dass du enttäuscht bist.','Eine Pause machen und später eine neue Runde spielen.','Überlegen, was dir am Spiel trotzdem gefallen hat.'],reflection:'Enttäuschung darf sein. Du kannst sie wahrnehmen und selbst wählen, wann du weiterspielen möchtest.'},
+    {id:'g2-11',grade:2,q:'Ein Kind entschuldigt sich, aber du bist noch ärgerlich. Wie könntest du reagieren?',choices:['Sagen, dass du die Entschuldigung gehört hast und noch Zeit brauchst.','Erklären, was du dir für das nächste Mal wünschst.','Eine erwachsene Person bitten, das Gespräch zu begleiten.'],reflection:'Du musst nicht sofort verzeihen. Ein ruhiges Gespräch kann später helfen, Erwartungen zu klären.'},
+    {id:'g2-12',grade:2,q:'Ein neues Kind kommt in eure Klasse und kennt noch niemanden. Was könntest du anbieten?',choices:['Zeigen, wo wichtige Dinge im Klassenraum sind.','Fragen, ob es in der Pause mit euch spielen möchte.','Sich vorstellen und dem Kind Zeit lassen.'],reflection:'Willkommen heißen kann eine Einladung oder eine kleine Hilfe sein. Das neue Kind darf selbst entscheiden.'},
+    {id:'g2-13',grade:2,q:'Du hast einer Freundin etwas versprochen und merkst, dass du es nicht schaffst. Was wäre ein guter nächster Schritt?',choices:['Früh Bescheid sagen und erklären, was sich geändert hat.','Gemeinsam nach einer anderen Lösung suchen.','Eine erwachsene Person bitten, dir beim Formulieren zu helfen.'],reflection:'Ehrlich Bescheid sagen gibt der anderen Person die Möglichkeit, neu zu planen.'},
+
+    {id:'g3-01',grade:3,q:'Du hörst ein Gerücht über ein Kind aus deiner Klasse. Wie kannst du verantwortungsvoll damit umgehen?',choices:['Es nicht weiterverbreiten und erst prüfen, ob es überhaupt stimmt.','Mit einer erwachsenen Vertrauensperson darüber sprechen.','Das betroffene Kind nicht unter Druck setzen und respektvoll bleiben.'],reflection:'Gerüchte können verletzen. Nicht weiterzuerzählen und Unterstützung zu holen schützt andere.'},
+    {id:'g3-02',grade:3,q:'Bei einer Gruppenarbeit wird die Idee eines Kindes übergangen. Was könntest du beitragen?',choices:['Die Gruppe bitten, die Idee kurz anzuhören.','Fragen, ob jede Person einmal einen Vorschlag machen kann.','Nach der Arbeit vertraulich nachfragen, ob das Kind Unterstützung möchte.'],reflection:'Eine Gruppe kann darauf achten, dass Beiträge gehört werden, ohne für andere zu sprechen, wenn sie das nicht möchten.'},
+    {id:'g3-03',grade:3,q:'Ein Freund bittet dich, etwas geheim zu halten, das jemandem gefährlich werden könnte. Was ist wichtig?',choices:['Einer vertrauenswürdigen erwachsenen Person davon erzählen.','Dem Freund sagen, dass Sicherheit wichtiger ist als dieses Geheimnis.','Gemeinsam zu einer erwachsenen Person gehen.'],reflection:'Wenn jemand gefährdet sein könnte, ist es richtig, Hilfe zu holen. Du musst das nicht allein lösen.'},
+    {id:'g3-04',grade:3,q:'Jemand nimmt ohne zu fragen deinen Stift. Wie kannst du deine Grenze zeigen?',choices:['Ruhig sagen, dass du vorher gefragt werden möchtest.','Den Stift zurücknehmen und erklären, warum.','Eine Lehrkraft bitten, beim Klären zu helfen, wenn es wieder passiert.'],reflection:'Eine klare Grenze kann freundlich und bestimmt sein. Wenn sie nicht respektiert wird, darfst du Unterstützung holen.'},
+    {id:'g3-05',grade:3,q:'Eine Nachricht im Klassenchat klingt für dich unfreundlich. Was könntest du tun?',choices:['Erst nachfragen, wie die Nachricht gemeint war.','Nicht sofort antworten und etwas Zeit lassen.','Mit einer vertrauten erwachsenen Person besprechen, wenn es dich beschäftigt.'],reflection:'Kurze Nachrichten können missverstanden werden. Nachfragen oder eine Pause verhindern vorschnelle Reaktionen.'},
+    {id:'g3-06',grade:3,q:'Du hast eine andere Meinung als dein Team und möchtest trotzdem zusammenarbeiten. Was hilft?',choices:['Deinen Grund erklären und die anderen ausreden lassen.','Gemeinsam Kriterien sammeln, nach denen ihr entscheidet.','Vorschlagen, beide Ideen kurz zu testen.'],reflection:'Unterschiedliche Ideen können geprüft, verbunden oder nach gemeinsamen Kriterien verglichen werden.'},
+    {id:'g3-07',grade:3,q:'Ein Freund ist verärgert über etwas, das du gesagt hast. Was könnte helfen?',choices:['Zuhören und fragen, was ihn verletzt hat.','Erklären, was du gemeint hast, ohne sein Gefühl abzusprechen.','Eine Pause vereinbaren und später weiterreden.'],reflection:'Absicht und Wirkung können verschieden sein. Zuhören und Erklären helfen, beides zu verstehen.'},
+    {id:'g3-08',grade:3,q:'Du beobachtest, dass ein Kind wiederholt aus einer Gruppe ausgeschlossen wird. Was kannst du tun?',choices:['Eine erwachsene Vertrauensperson informieren.','Das Kind fragen, ob es mit dir etwas unternehmen möchte.','Wenn es sicher ist, der Gruppe sagen, dass du das Ausschließen nicht gut findest.'],reflection:'Wiederholtes Ausschließen sollte nicht allein gelöst werden. Sichere Hilfe und Unterstützung sind wichtig.'},
+    {id:'g3-09',grade:3,q:'Du übst für ein Ziel, erreichst es heute aber noch nicht. Wie möchtest du weitermachen?',choices:['Ein kleineres Zwischenziel festlegen.','Jemanden um einen Hinweis bitten.','Eine Pause machen und später entscheiden, ob du weiterübst.'],reflection:'Ein Ziel lässt sich anpassen. Hilfe, kleinere Schritte und Pausen gehören zum Lernen.'},
+    {id:'g3-10',grade:3,q:'Ein Kind bekommt oft Lob und du vergleichst dich mit ihm. Was könntest du tun?',choices:['Überlegen, worauf du bei dir selbst stolz bist.','Mit einer vertrauten Person über den Vergleich sprechen.','Dem Kind das Lob gönnen und dir ein eigenes Lernziel setzen.'],reflection:'Menschen haben unterschiedliche Stärken und Entwicklungsschritte. Dein eigener Fortschritt zählt ebenfalls.'},
+    {id:'g3-11',grade:3,q:'Ein neues Kind spricht noch nicht viel Deutsch und möchte bei einer Aufgabe mitmachen. Wie könnt ihr es einbeziehen?',choices:['Bilder oder Zeigen nutzen, um die Aufgabe zu erklären.','Fragen, welche Rolle oder Aufgabe das Kind übernehmen möchte.','Zeit geben und gemeinsam wichtige Wörter klären.'],reflection:'Bilder, Gesten, Zeit und gemeinsames Klären können Beteiligung erleichtern. Mehrsprachigkeit ist eine Ressource.'},
+    {id:'g3-12',grade:3,q:'Du bemerkst, dass du in einem Streit selbst laut geworden bist. Was ist ein möglicher nächster Schritt?',choices:['Eine Pause machen, bis alle ruhiger sprechen können.','Deinen Anteil benennen und sagen, was du anders versuchen möchtest.','Eine neutrale erwachsene Person um Gesprächshilfe bitten.'],reflection:'Du kannst Verantwortung für dein Verhalten übernehmen, ohne alle Verantwortung allein zu tragen.'},
+    {id:'g3-13',grade:3,q:'Du möchtest bei einem Spiel mitmachen, bist aber unsicher, ob du die Regeln kennst. Was hilft?',choices:['Um eine kurze Regel-Erklärung bitten.','Zuerst eine Runde beobachten.','Fragen, ob jemand die Regeln beim Spielen zeigen kann.'],reflection:'Beobachten, fragen und gemeinsam ausprobieren sind verschiedene Wege, sich sicherer zu fühlen.'},
+
+    {id:'g4-01',grade:4,q:'Für ein gemeinsames Projekt ist unklar, wer welche Aufgabe übernimmt. Wie könnt ihr das klären?',choices:['Aufgaben und verfügbare Zeit gemeinsam sammeln.','Rollen nach Interessen verteilen und später wechseln.','Absprechen, wann ihr prüft, ob die Aufteilung fair funktioniert.'],reflection:'Eine transparente Aufgabenverteilung und ein späterer Check helfen, Überlastung früh zu bemerken.'},
+    {id:'g4-02',grade:4,q:'Freunde drängen dich, eine Regel zu brechen, obwohl du dich damit unwohl fühlst. Was könntest du tun?',choices:['Klar sagen, dass du nicht mitmachen möchtest.','Eine Alternative vorschlagen, die für dich in Ordnung ist.','Dich entfernen und mit einer erwachsenen Vertrauensperson sprechen.'],reflection:'Du darfst Nein sagen und Abstand nehmen. Bei Druck oder Gefahr kannst du Unterstützung holen.'},
+    {id:'g4-03',grade:4,q:'In einer Chatgruppe werden Nachrichten über ein Kind geteilt, das nicht dabei ist. Was ist zu bedenken?',choices:['Die Nachrichten nicht weiterleiten und die Person schützen.','Die Gruppe auffordern, das Teilen zu beenden.','Eine erwachsene Vertrauensperson informieren, wenn es verletzend weitergeht.'],reflection:'Digitale Inhalte können sich schnell verbreiten. Nicht weiterleiten und Hilfe holen kann Schaden begrenzen.'},
+    {id:'g4-04',grade:4,q:'Du und eine Freundin habt unterschiedliche Vorstellungen davon, wie viel Zeit ihr zusammen verbringt. Wie könnt ihr darüber sprechen?',choices:['Beide Wünsche beschreiben und nach einem passenden Rhythmus suchen.','Eine Zeit lang ausprobieren, was sich für euch gut anfühlt.','Akzeptieren, dass auch andere Freundschaften und Alleinzeit wichtig sind.'],reflection:'Freundschaften können Nähe und Freiraum verbinden. Bedürfnisse dürfen sich unterscheiden.'},
+    {id:'g4-05',grade:4,q:'Bei einer Präsentation machst du einen Fehler und einige Kinder lachen. Was könnte dir helfen?',choices:['Kurz stoppen und dann selbst entscheiden, ob du fortsetzen möchtest.','Die Lehrkraft um Unterstützung bitten.','Nach der Präsentation sagen, wie das Lachen bei dir angekommen ist.'],reflection:'Ein Fehler macht eine Präsentation nicht wertlos. Du darfst Unterstützung und respektvollen Umgang erwarten.'},
+    {id:'g4-06',grade:4,q:'Ein Freund erzählt dir von einem Problem und möchte, dass du es sofort löst. Was kannst du anbieten?',choices:['Fragen, ob er Zuhören, Ideen oder konkrete Hilfe möchte.','Gemeinsam überlegen, welche erwachsene Person unterstützen kann.','Ehrlich sagen, was du selbst leisten kannst und was nicht.'],reflection:'Unterstützen heißt nicht, alles allein lösen zu müssen. Grenzen und passende Hilfe sind wichtig.'},
+    {id:'g4-07',grade:4,q:'Jemand möchte ein Foto von dir teilen, aber du bist nicht einverstanden. Wie kannst du reagieren?',choices:['Klar sagen, dass du nicht möchtest, dass es geteilt wird.','Die Person bitten, das Foto zu löschen und nicht weiterzusenden.','Eine erwachsene Vertrauensperson um Unterstützung bitten.'],reflection:'Du darfst über Bilder von dir mitentscheiden. Wenn dein Wunsch missachtet wird, hole dir Hilfe.'},
+    {id:'g4-08',grade:4,q:'Du beobachtest, dass bei einer Gruppenentscheidung nicht alle zu Wort kommen. Was könntest du vorschlagen?',choices:['Jede Person bekommt reihum Zeit für einen Vorschlag.','Die Gruppe sammelt Ideen erst still auf Karten.','Eine Person moderiert und achtet auf die Redeanteile.'],reflection:'Verschiedene Gesprächsformen können dafür sorgen, dass mehr Perspektiven gehört werden.'},
+    {id:'g4-09',grade:4,q:'Vor dem Wechsel in eine neue Klasse bist du gleichzeitig neugierig und unsicher. Was könnte dir helfen?',choices:['Fragen sammeln und mit einer erwachsenen Person besprechen.','Mit jemandem sprechen, der den Wechsel schon erlebt hat.','Aufschreiben, worauf du dich freust und was dir Sorgen macht.'],reflection:'Mehrere Gefühle können gleichzeitig da sein. Fragen, Gespräche und Aufschreiben können Orientierung geben.'},
+    {id:'g4-10',grade:4,q:'Du möchtest bei einer Aktivität bleiben, aber dein Team braucht gerade Hilfe bei einer anderen Aufgabe. Wie entscheidest du?',choices:['Klären, wie dringend die Hilfe ist und wie lange sie dauern würde.','Eine begrenzte Hilfe anbieten und danach zur eigenen Aufgabe zurückkehren.','Ehrlich sagen, dass du gerade nicht helfen kannst, und eine Alternative suchen.'],reflection:'Hilfsbereitschaft und eigene Grenzen gehören zusammen. Eine klare Absprache hilft allen.'},
+    {id:'g4-11',grade:4,q:'Ein Vertrauen zwischen dir und einem Freund wurde verletzt. Was könnte ein erster Schritt sein?',choices:['Sagen, was passiert ist und was du jetzt brauchst.','Erst Abstand nehmen und später über Vertrauen sprechen.','Eine neutrale erwachsene Person bitten, euch zu begleiten.'],reflection:'Vertrauen lässt sich nicht erzwingen. Zeit, klare Absprachen und sichere Gesprächsbegleitung können helfen.'},
+    {id:'g4-12',grade:4,q:'Du hast bei einer Gruppenaufgabe einen Fehler gemacht, der andere Arbeit beeinflusst. Wie kannst du damit umgehen?',choices:['Den Fehler offen ansprechen und beim Korrigieren mithelfen.','Erklären, was passiert ist, und gemeinsam den nächsten Schritt planen.','Wenn du unsicher bist, eine Lehrkraft um Unterstützung bitten.'],reflection:'Einen Fehler anzusprechen ermöglicht der Gruppe, ihn gemeinsam zu korrigieren und daraus zu lernen.'},
+    {id:'g4-13',grade:4,q:'In einem Konflikt merkst du, dass du sehr wütend bist. Wie kannst du dafür sorgen, dass das Gespräch sicher bleibt?',choices:['Eine Pause vereinbaren und später weiterreden.','Mit einer erwachsenen Person einen ruhigen Gesprächsrahmen suchen.','Aufschreiben, was du sagen möchtest, bevor du antwortest.'],reflection:'Wut darf da sein; für das eigene Handeln bleibt Sicherheit wichtig. Eine Pause und Unterstützung können dabei helfen.'}
+  ];
+  let learnerProfile=window.__MAUSORBIT_LEARNER_PROFILE__||{grade:1,age:6};
+  let learnerGrade=Math.min(4,Math.max(1,Number(learnerProfile.grade)||1));
+  let order=[], idx=0, locked=false;
+  const qText=document.getElementById('qText'), optsEl=document.getElementById('opts'), fb=document.getElementById('fb'), roundEl=document.getElementById('roundEl'), profileEl=document.getElementById('profileEl'), restartBtn=document.getElementById('restartBtn'), nextBtn=document.getElementById('nextBtn');
+
+  document.getElementById('skinSel').addEventListener('change', e => { document.body.setAttribute('data-skin', e.target.value); beep(520,0.06); });
+
+  function shuffle(items) { for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]];}return items; }
+  const feelingPicture = window.MausOrbitPictures?.slot(qText);
+  function start() {
+    const profileSituations = SITUATIONS.filter(item=>item.grade===learnerGrade);
+    const setting = Number(window.__MAUSORBIT_GAME_SETUP__?.setting);
+    const requestedRounds = setting === 8 ? 8 : profileSituations.length;
+    order = shuffle(profileSituations).slice(0, requestedRounds); idx=0; locked=false;
+    profileEl.textContent=`Klasse ${learnerGrade}`; restartBtn.hidden=true; nextBtn.hidden=true; show();
+  }
+
+  function show() {
+    window.MausOrbitPictures?.clear(feelingPicture);
+    roundEl.textContent=`Situation ${Math.min(idx+1,order.length)}/${order.length}`;
+    if (idx>=order.length) {
+      qText.textContent='Diese Runde ist geschafft.';
+      optsEl.innerHTML=''; fb.textContent='Du hast verschiedene Möglichkeiten bedacht. Es gibt keine Punkte und keine einzige richtige Reaktion.';
+      nextBtn.hidden=true; restartBtn.hidden=false; beep(523,0.12,'sine'); return;
+    }
+    const cur=order[idx];
+    window.MausOrbitPictures?.put(feelingPicture, 'GE-' + cur.id, 'story');
+    qText.textContent=cur.q; fb.textContent='Wähle eine Möglichkeit, die du ausprobieren könntest. Du kannst auch eine eigene Idee nennen.'; optsEl.innerHTML='';
+    nextBtn.hidden=true; restartBtn.hidden=true;
+    function reflect() {
+      if(locked) return;
+      locked=true; optsEl.querySelectorAll('button').forEach(button=>button.disabled=true);
+      fb.textContent=`Du hast diese Möglichkeit gewählt. ${cur.reflection}`;
+      nextBtn.hidden=false; nextBtn.focus(); beep(523,0.12,'sine');
+    }
+    const runner = window.MausOrbitTaskEngine;
+    if (runner?.mountFlyingChoiceRunner) {
+      runner.mountFlyingChoiceRunner(optsEl, cur.choices.map(label => ({ label })), reflect);
+    } else {
+      cur.choices.forEach(choice => {
+        const b=document.createElement('button'); b.type='button'; b.className='opt-btn'; b.textContent=choice;
+        b.onclick=reflect;
+        optsEl.appendChild(b);
+      });
+    }
+  }
+  nextBtn.onclick=()=>{idx++;locked=false;show();};
+  restartBtn.onclick=start;
+  window.addEventListener('message',event=>{
+    if(event.source!==window.parent||event.data?.type!=='mausorbit-learner-profile-change')return;
+    learnerProfile=event.data.profile||learnerProfile; learnerGrade=Math.min(4,Math.max(1,Number(learnerProfile.grade)||1)); start();
+  });
+  start();
+})();
+</script>
+</body>
+</html>

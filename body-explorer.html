@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Body Explorer – Unser Körper – MausOrbit Education</title>
+<style>
+  :root { --bg:#040714; --panel:rgba(12,18,40,0.92); --accent:#00f0ff; --gold:#ffd166; --ok:#06d6a0; --err:#ff5c8a; --text:#f4f7ff; }
+  body[data-skin="neon"] { --bg:#090418; --accent:#ff2a85; --gold:#00f5d4; }
+  body[data-skin="gold"] { --bg:#120d04; --accent:#ffd166; --gold:#ff9f1c; }
+  body[data-skin="ocean"] { --bg:#03151e; --accent:#38bdf8; --gold:#a7f3d0; }
+  * { box-sizing:border-box; margin:0; padding:0; user-select:none; }
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; }
+  #stars { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  #app { position:relative; z-index:1; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:14px 18px; max-width:780px; margin:0 auto; gap:12px; }
+  .hud { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--panel); border:1px solid rgba(0,240,255,0.3); border-radius:14px; padding:10px 14px; }
+  .hud-title { font-weight:800; color:var(--accent); font-size:1.05rem; }
+  .hud-stats { display:flex; gap:14px; font-weight:700; color:var(--gold); font-size:0.92rem; }
+  .skin-select { background:rgba(255,255,255,0.08); color:var(--text); border:1px solid var(--accent); border-radius:8px; padding:5px 10px; font-size:0.85rem; font-weight:600; cursor:pointer; }
+  .card { background:var(--panel); border:1px solid rgba(0,240,255,0.35); border-radius:18px; padding:22px; text-align:center; margin:auto 0; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
+  .q-text { font-size:clamp(1.05rem,2.4vw,1.35rem); font-weight:800; color:var(--gold); margin-bottom:18px; line-height:1.35; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
+  .opt-btn { background:rgba(255,255,255,0.06); border:2px solid rgba(0,240,255,0.35); border-radius:14px; padding:14px 16px; color:var(--text); font-size:1rem; font-weight:700; cursor:pointer; transition:all 0.15s ease; }
+  .opt-btn:hover { border-color:var(--accent); background:rgba(0,240,255,0.12); transform:translateY(-2px); }
+  .opt-btn.ok { background:rgba(6,214,160,0.22); border-color:var(--ok); color:#fff; }
+  .opt-btn.err { background:rgba(255,92,138,0.22); border-color:var(--err); color:#fff; }
+  .fb { margin-top:14px; min-height:1.4em; font-weight:700; font-size:0.95rem; }
+  .fb.ok { color:var(--ok); }
+  .fb.err { color:var(--err); }
+  .restart { margin-top:12px; background:linear-gradient(135deg,var(--accent),#00a8ff); color:#041022; border:none; border-radius:10px; padding:10px 18px; font-weight:800; cursor:pointer; display:none; }
+</style>
+</head>
+<body data-skin="space">
+<canvas id="stars"></canvas>
+<div id="app">
+  <div class="hud">
+    <div class="hud-title">🧠 Body Explorer – Unser Körper</div>
+    <div class="hud-stats"><span id="roundEl">Runde 1</span><span id="scoreEl">Punkte: 0</span></div>
+    <select id="skinSel" class="skin-select" aria-label="Skin wählen">
+      <option value="space">🌌 Weltraum (Standard)</option>
+      <option value="neon">⚡ Neon-Cyber</option>
+      <option value="gold">☀️ Sonnen-Gold</option>
+      <option value="ocean">🌊 Tiefsee</option>
+    </select>
+  </div>
+  <div class="card">
+    <div id="qText" class="q-text"></div>
+    <div id="opts" class="opts"></div>
+    <div id="fb" class="fb"></div>
+    <button id="restartBtn" class="restart" type="button">🔄 Nochmal spielen</button>
+  </div>
+  <div style="text-align:center;font-size:0.82rem;color:#9eb0d6;">MausOrbit Education • Grundschul-Challenge</div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const c = document.getElementById('stars'), ctx = c.getContext('2d');
+  let stars = [];
+  function resize() {
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({length:95}, () => ({x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*1.7+0.4, s:Math.random()*0.35+0.1}));
+  }
+  addEventListener('resize', resize); resize();
+  (function loop() {
+    ctx.clearRect(0,0,c.width,c.height); ctx.fillStyle='#fff';
+    stars.forEach(st => { st.y+=st.s; if(st.y>c.height){st.y=0;st.x=Math.random()*c.width;} ctx.globalAlpha=0.5; ctx.beginPath(); ctx.arc(st.x,st.y,st.r,0,Math.PI*2); ctx.fill(); });
+    requestAnimationFrame(loop);
+  })();
+
+  let actx = null;
+  function beep(f, d, t='sine') {
+    try {
+      actx = actx || new (AudioContext || webkitAudioContext)();
+      if (actx.state==='suspended') actx.resume();
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=t; o.frequency.value=f; g.gain.setValueAtTime(0.08, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+d);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
+    } catch {}
+  }
+
+  const QUESTIONS = [{"q":"Welches Organ pumpt Blut durch den Körper?","opts":["Das Herz","Die Lunge","Der Magen","Die Leber"],"ans":0},{"q":"Welche Organe nehmen beim Atmen Sauerstoff aus der Luft auf?","opts":["Die Lungen","Die Nieren","Der Magen","Die Ohren"],"ans":0},{"q":"Welches Organ verarbeitet Sinneseindrücke und steuert viele Körperfunktionen?","opts":["Das Gehirn","Das Herz","Die Haut","Die Blase"],"ans":0},{"q":"Was gibt dem Körper Halt und schützt manche Organe?","opts":["Das Skelett","Die Haut","Der Magen","Das Blut"],"ans":0},{"q":"Welches Organ ist an der Verdauung der Nahrung beteiligt?","opts":["Der Magen","Die Lunge","Das Herz","Die Blase"],"ans":0},{"q":"Welches Sinnesorgan hilft beim Hören?","opts":["Das Ohr","Die Nase","Die Zunge","Das Auge"],"ans":0},{"q":"Mit welchem Sinnesorgan sehen wir?","opts":["Mit den Augen","Mit den Ohren","Mit der Nase","Mit der Haut"],"ans":0},{"q":"Welches Sinnesorgan nimmt viele Gerüche wahr?","opts":["Die Nase","Das Ohr","Die Hand","Das Knie"],"ans":0},{"q":"Welches Organ hilft beim Schmecken?","opts":["Die Zunge","Die Lunge","Das Herz","Der Ellenbogen"],"ans":0},{"q":"Welches Organ schützt den Körper und kann Berührungen wahrnehmen?","opts":["Die Haut","Der Magen","Die Blase","Die Luftröhre"],"ans":0},{"q":"Was hilft dabei, Arme und Beine zu bewegen?","opts":["Muskeln","Zähne","Haare","Nägel"],"ans":0},{"q":"Wie heißt die Stelle, an der zwei Knochen beweglich zusammentreffen?","opts":["Gelenk","Lunge","Ader","Zahn"],"ans":0},{"q":"Welcher Knochenbereich schützt das Gehirn?","opts":["Der Schädel","Der Brustkorb","Das Becken","Die Hand"],"ans":0},{"q":"Welche Knochen bilden einen Schutzraum um Herz und Lungen?","opts":["Die Rippen","Die Fingerknochen","Die Zehen","Der Unterkiefer"],"ans":0},{"q":"Was schützt das Rückenmark und stützt den Rücken?","opts":["Die Wirbelsäule","Der Schädel","Das Schienbein","Das Schlüsselbein"],"ans":0},{"q":"Was transportieren rote Blutkörperchen unter anderem durch den Körper?","opts":["Sauerstoff","Nahrung im Darm","Urin","Speichel"],"ans":0},{"q":"Wobei helfen weiße Blutkörperchen?","opts":["Bei der Abwehr von Krankheitserregern","Beim Kauen","Beim Hören","Beim Bewegen der Knochen"],"ans":0},{"q":"Was hilft dem Blut dabei, eine Wunde zu verschließen?","opts":["Blutplättchen","Lungenbläschen","Geschmacksknospen","Knorpel"],"ans":0},{"q":"Welche Blutgefäße führen Blut vom Herzen weg?","opts":["Arterien","Venen","Sehnen","Nerven"],"ans":0},{"q":"Welche Organe filtern Abfallstoffe aus dem Blut?","opts":["Die Nieren","Die Ohren","Die Zähne","Die Luftröhre"],"ans":0},{"q":"Wo wird Urin vor dem Ausscheiden gesammelt?","opts":["In der Harnblase","Im Magen","In der Lunge","Im Herzen"],"ans":0},{"q":"Welcher Muskel hilft beim Ein- und Ausatmen?","opts":["Das Zwerchfell","Der Bizeps","Der Kaumuskel","Der Wadenmuskel"],"ans":0},{"q":"Wie heißt die Röhre, die Luft zu den Lungen leitet?","opts":["Luftröhre","Speiseröhre","Blutader","Wirbelsäule"],"ans":0},{"q":"Welcher Weg führt gekaute Nahrung vom Mund zum Magen?","opts":["Die Speiseröhre","Die Luftröhre","Die Aorta","Der Harnleiter"],"ans":0},{"q":"In welchem Darmabschnitt werden viele Nährstoffe aus der Nahrung aufgenommen?","opts":["Im Dünndarm","Im Dickdarm","Im Blinddarm","In der Speiseröhre"],"ans":0},{"q":"Was nimmt der Dickdarm unter anderem aus dem Nahrungsbrei auf?","opts":["Wasser","Sauerstoff aus der Luft","Licht","Schall"],"ans":0},{"q":"Was macht Speichel mit Nahrung im Mund?","opts":["Er befeuchtet sie und hilft beim Schlucken","Er pumpt sie zum Herzen","Er macht daraus Luft","Er filtert Blut"],"ans":0},{"q":"Womit zerkleinern wir Nahrung beim Kauen?","opts":["Mit den Zähnen","Mit den Fingernägeln","Mit den Ohren","Mit den Haaren"],"ans":0},{"q":"Welche Zähne helfen besonders dabei, Nahrung abzubeißen?","opts":["Schneidezähne","Backenzähne","Eckknie","Rippen"],"ans":0},{"q":"Welche Zähne zermahlen Nahrung beim Kauen?","opts":["Backenzähne","Schneidezähne","Fingerknochen","Wirbel"],"ans":0},{"q":"Was passiert mit den Lungen beim Einatmen?","opts":["Sie füllen sich mit Luft und werden größer","Sie pumpen Blut","Sie schließen sich vollständig","Sie verdauen Nahrung"],"ans":0},{"q":"Wie nennt man den farbigen Teil des Auges?","opts":["Iris","Pupille","Netzhaut","Wimper"],"ans":0},{"q":"Wie heißt die dunkle Öffnung in der Mitte des Auges?","opts":["Pupille","Iris","Hornhaut","Wimper"],"ans":0},{"q":"Was machen Tränen für die Augen?","opts":["Sie halten die Augenoberfläche feucht","Sie bewegen die Knochen","Sie verdauen Nahrung","Sie hören Geräusche"],"ans":0},{"q":"Was geschieht mit der Pupille bei sehr hellem Licht normalerweise?","opts":["Sie wird kleiner","Sie wird größer","Sie verschwindet dauerhaft","Sie wird zum Ohr"],"ans":0},{"q":"Welcher Teil des Ohres schwingt durch Schall?","opts":["Das Trommelfell","Die Ohrmuschel","Die Zunge","Der Nasenflügel"],"ans":0},{"q":"Was verbinden Sehnen miteinander?","opts":["Muskeln und Knochen","Zähne und Haare","Lungen und Magen","Haut und Nägel"],"ans":0},{"q":"Was verbinden Bänder an einem Gelenk?","opts":["Knochen mit Knochen","Muskeln mit Haaren","Zähne mit Zunge","Lunge mit Herz"],"ans":0},{"q":"Was schützt das Rückenmark?","opts":["Die Wirbelsäule","Der Magen","Der Unterarm","Die Haut am Fuß"],"ans":0},{"q":"Woraus besteht ein Puls, den man fühlen kann?","opts":["Herzschlägen, die sich in einer Arterie bemerkbar machen","Luft in der Luftröhre","Bewegungen im Magen","Schall im Ohr"],"ans":0},{"q":"Warum schwitzt der Körper bei Wärme oder Bewegung?","opts":["Schweiß hilft beim Abkühlen","Schweiß pumpt Blut","Schweiß bewegt die Knochen","Schweiß lässt die Lunge wachsen"],"ans":0},{"q":"Was kann der Körper über die Haut wahrnehmen?","opts":["Zum Beispiel Berührung, Wärme und Kälte","Nur Farben","Nur Töne","Nur Gerüche"],"ans":0},{"q":"Was tun die Wimpern?","opts":["Sie helfen, Staub und kleine Teilchen vom Auge fernzuhalten","Sie hören Töne","Sie kauen Nahrung","Sie pumpen Blut"],"ans":0},{"q":"Wozu dient der Brustkorb?","opts":["Er schützt Herz und Lungen","Er speichert Urin","Er verarbeitet Geräusche","Er bewegt die Augen"],"ans":0},{"q":"Wie bewegen Muskeln Knochen?","opts":["Sie ziehen sich zusammen und ziehen dabei an Knochen","Sie lösen sich von allen Knochen","Sie pumpen Luft in den Magen","Sie filtern das Blut"],"ans":0},{"q":"Was braucht jede Körperzelle für viele ihrer Aufgaben aus der eingeatmeten Luft?","opts":["Sauerstoff","Sand","Salzwasser","Schall"],"ans":0},{"q":"Wie gelangt Sauerstoff aus der Lunge in den Körper?","opts":["Das Blut transportiert ihn weiter","Die Zähne tragen ihn","Die Knochen schlucken ihn","Die Haut hört ihn"],"ans":0},{"q":"Was kehrt beim Ausatmen aus dem Körper in die Luft zurück?","opts":["Kohlendioxid","Speichel","Urin","Knochen"],"ans":0},{"q":"Was können wir mit der Zunge neben Schmecken auch tun?","opts":["Beim Sprechen helfen","Blut filtern","Luft in die Lunge pumpen","Knochen verbinden"],"ans":0},{"q":"Was hilft dabei, den Körper aufrecht zu halten?","opts":["Knochen und Muskeln arbeiten zusammen","Zähne und Haare arbeiten zusammen","Ohren und Nägel arbeiten zusammen","Magen und Wimpern arbeiten zusammen"],"ans":0}];
+  let order=[], idx=0, score=0, locked=false;
+  const qText=document.getElementById('qText'), optsEl=document.getElementById('opts'), fb=document.getElementById('fb'), roundEl=document.getElementById('roundEl'), scoreEl=document.getElementById('scoreEl'), restartBtn=document.getElementById('restartBtn');
+
+  document.getElementById('skinSel').addEventListener('change', e => { document.body.setAttribute('data-skin', e.target.value); beep(520,0.06); });
+
+  function shuffle(items) {
+    for (let i=items.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [items[i],items[j]]=[items[j],items[i]]; }
+    return items;
+  }
+  function start() {
+    const roundCount=Math.max(1,Math.min(50,Number(window.__MAUSORBIT_GAME_SETUP__?.setting)||50)); order=shuffle([...QUESTIONS]).slice(0,roundCount); idx=0; score=0; locked=false;
+    restartBtn.style.display='none'; show();
+  }
+
+  const feedbackPicture = window.MausOrbitPictures?.slot(fb);
+  function show() {
+    window.MausOrbitPictures?.clear(feedbackPicture);
+    roundEl.textContent='Runde '+Math.min(idx+1,order.length)+'/'+order.length;
+    scoreEl.textContent='Punkte: '+score;
+    if (idx>=order.length) {
+      qText.textContent='🎉 Geschafft! '+score+' von '+(order.length*10)+' Punkten!';
+      optsEl.innerHTML=''; fb.textContent='Super gemacht!'; fb.className='fb ok';
+      restartBtn.style.display='inline-block'; beep(660,0.16,'triangle'); return;
+    }
+    const cur=order[idx];
+    qText.textContent=cur.q; fb.textContent=''; fb.className='fb'; optsEl.innerHTML='';
+    const choices=shuffle(cur.opts.map((label,index)=>({label,correct:index===cur.ans})));
+    window.MausOrbitTaskEngine.mountFlyingChoiceRunner(optsEl, choices, (choice, button) => {
+      const { correct } = choice;
+      if(locked) return;
+      if(correct) {
+        locked=true; score+=10; button.classList.add('ok'); fb.textContent='✅ Richtig! +10 Punkte'; fb.className='fb ok';
+        const pictureId = 'D08';
+        window.MausOrbitPictures?.put(feedbackPicture, pictureId, 'context');
+        beep(587,0.1,'triangle'); setTimeout(()=>beep(880,0.14,'triangle'),90);
+        setTimeout(()=>{ idx++; locked=false; show(); }, 750);
+      } else {
+        button.classList.add('err'); fb.textContent='❌ Leider falsch – versuche es noch einmal!'; fb.className='fb err';
+        beep(180,0.18,'sawtooth');
+      }
+    });
+  }
+  restartBtn.onclick=start;
+  start();
+})();
+</script>
+</body>
+</html>

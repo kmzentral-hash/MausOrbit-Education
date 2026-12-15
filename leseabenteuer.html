@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Leseabenteuer – MausOrbit Education</title>
+<style>
+  :root { --bg:#040714; --panel:rgba(12,18,40,0.92); --accent:#00f0ff; --gold:#ffd166; --ok:#06d6a0; --err:#ff5c8a; --text:#f4f7ff; }
+  body[data-skin="neon"] { --bg:#090418; --accent:#ff2a85; --gold:#00f5d4; }
+  body[data-skin="gold"] { --bg:#120d04; --accent:#ffd166; --gold:#ff9f1c; }
+  body[data-skin="ocean"] { --bg:#03151e; --accent:#38bdf8; --gold:#a7f3d0; }
+  * { box-sizing:border-box; margin:0; padding:0; user-select:none; }
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; }
+  #stars { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  #app { overflow-y:auto; overscroll-behavior:contain; position:relative; z-index:1; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:14px 18px; max-width:780px; margin:0 auto; gap:12px; }
+  .hud { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--panel); border:1px solid rgba(0,240,255,0.3); border-radius:14px; padding:10px 14px; }
+  .hud-title { font-weight:800; color:var(--accent); font-size:1.05rem; }
+  .hud-stats { display:flex; gap:14px; font-weight:700; color:var(--gold); font-size:0.92rem; }
+  .skin-select { background:rgba(255,255,255,0.08); color:var(--text); border:1px solid var(--accent); border-radius:8px; padding:5px 10px; font-size:0.85rem; font-weight:600; cursor:pointer; }
+  .card { background:var(--panel); border:1px solid rgba(0,240,255,0.35); border-radius:18px; padding:22px; text-align:center; margin:auto 0; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
+  .q-text { font-size:clamp(1.05rem,2.4vw,1.35rem); font-weight:800; color:var(--gold); margin-bottom:18px; line-height:1.35; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
+  .opt-btn { background:rgba(255,255,255,0.06); border:2px solid rgba(0,240,255,0.35); border-radius:14px; padding:14px 16px; color:var(--text); font-size:1rem; font-weight:700; cursor:pointer; transition:all 0.15s ease; }
+  .opt-btn:hover { border-color:var(--accent); background:rgba(0,240,255,0.12); transform:translateY(-2px); }
+  .opt-btn.ok { background:rgba(6,214,160,0.22); border-color:var(--ok); color:#fff; }
+  .opt-btn.err { background:rgba(255,92,138,0.22); border-color:var(--err); color:#fff; }
+  .fb { margin-top:14px; min-height:1.4em; font-weight:700; font-size:0.95rem; }
+  .fb.ok { color:var(--ok); }
+  .fb.err { color:var(--err); }
+  .restart { margin-top:12px; background:linear-gradient(135deg,var(--accent),#00a8ff); color:#041022; border:none; border-radius:10px; padding:10px 18px; font-weight:800; cursor:pointer; display:none; }
+  #continueStory:not([hidden]) { display:inline-block; }
+</style>
+</head>
+<body data-skin="space">
+<canvas id="stars"></canvas>
+<div id="app">
+  <div class="hud">
+    <div class="hud-title">📖 Leseabenteuer</div>
+    <div class="hud-stats"><span id="roundEl">Runde 1</span><span id="scoreEl">Punkte: 0</span></div>
+    <select id="skinSel" class="skin-select" aria-label="Skin wählen">
+      <option value="space">🌌 Weltraum (Standard)</option>
+      <option value="neon">⚡ Neon-Cyber</option>
+      <option value="gold">☀️ Sonnen-Gold</option>
+      <option value="ocean">🌊 Tiefsee</option>
+    </select>
+  </div>
+  <div class="card">
+    <div id="qText" class="q-text"></div>
+    <div id="opts" class="opts"></div>
+    <div id="fb" class="fb" role="status" aria-atomic="true"></div>
+    <button id="restartBtn" class="restart" type="button">🔄 Nochmal spielen</button>
+  </div>
+  <div style="text-align:center;font-size:0.82rem;color:#9eb0d6;">MausOrbit Education • Grundschul-Challenge</div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const c = document.getElementById('stars'), ctx = c.getContext('2d');
+  let stars = [];
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  function resize() {
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({length:95}, () => ({x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*1.7+0.4, s:Math.random()*0.35+0.1}));
+  }
+  addEventListener('resize', resize); resize();
+  (function loop() {
+    ctx.clearRect(0,0,c.width,c.height); ctx.fillStyle='#fff';
+    stars.forEach(st => { if(!reducedMotion.matches){st.y+=st.s; if(st.y>c.height){st.y=0;st.x=Math.random()*c.width;}} ctx.globalAlpha=0.5; ctx.beginPath(); ctx.arc(st.x,st.y,st.r,0,Math.PI*2); ctx.fill(); });
+    requestAnimationFrame(loop);
+  })();
+
+  let actx = null;
+  function beep(f, d, t='sine') {
+    try {
+      actx = actx || new (AudioContext || webkitAudioContext)();
+      if (actx.state==='suspended') actx.resume();
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=t; o.frequency.value=f; g.gain.setValueAtTime(0.08, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+d);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
+    } catch {}
+  }
+
+  const QUESTIONS = [{"q":"Text: „Am Samstag fährt Mila mit ihrem Vater zum See. Sie packt ein rotes Handtuch, zwei Äpfel und ein Buch ein. Am Ufer sieht sie einen Frosch. Danach lesen beide unter einem Baum.“ – Wer fährt mit Mila zum See?","opts":["Ihr Vater","Ihre Lehrerin","Ihr Bruder","Ihre Nachbarin"],"ans":0,"pictureId":"L01"},{"q":"Text: „Am Samstag fährt Mila mit ihrem Vater zum See. Sie packt ein rotes Handtuch, zwei Äpfel und ein Buch ein. Am Ufer sieht sie einen Frosch. Danach lesen beide unter einem Baum.“ – Wohin fahren Mila und ihr Vater?","opts":["Zum See","Zum Bahnhof","In den Zoo","Zum Markt"],"ans":0,"pictureId":"L01"},{"q":"Text: „Am Samstag fährt Mila mit ihrem Vater zum See. Sie packt ein rotes Handtuch, zwei Äpfel und ein Buch ein. Am Ufer sieht sie einen Frosch. Danach lesen beide unter einem Baum.“ – Welche Farbe hat das Handtuch?","opts":["Rot","Blau","Grün","Gelb"],"ans":0,"pictureId":"L01"},{"q":"Text: „Am Samstag fährt Mila mit ihrem Vater zum See. Sie packt ein rotes Handtuch, zwei Äpfel und ein Buch ein. Am Ufer sieht sie einen Frosch. Danach lesen beide unter einem Baum.“ – Wie viele Äpfel packt Mila ein?","opts":["Zwei","Einen","Drei","Vier"],"ans":0,"pictureId":"L01"},{"q":"Text: „Am Samstag fährt Mila mit ihrem Vater zum See. Sie packt ein rotes Handtuch, zwei Äpfel und ein Buch ein. Am Ufer sieht sie einen Frosch. Danach lesen beide unter einem Baum.“ – Was sehen sie am Ufer?","opts":["Einen Frosch","Einen Hasen","Einen Fisch","Einen Hund"],"ans":0,"pictureId":"L01"},{"q":"Text: „Ben hilft seiner Oma im Garten. Zuerst gießt er die Tomaten. Dann pflückt Oma drei reife Erdbeeren. Ein Schmetterling landet auf einer Blume. Zum Schluss räumen sie die Gießkanne in den Schuppen.“ – Wem hilft Ben?","opts":["Seiner Oma","Seinem Opa","Seiner Schwester","Seinem Freund"],"ans":0,"pictureId":"L02"},{"q":"Text: „Ben hilft seiner Oma im Garten. Zuerst gießt er die Tomaten. Dann pflückt Oma drei reife Erdbeeren. Ein Schmetterling landet auf einer Blume. Zum Schluss räumen sie die Gießkanne in den Schuppen.“ – Was gießt Ben?","opts":["Die Tomaten","Die Erdbeeren","Die Bäume","Die Blumen"],"ans":0,"pictureId":"L02"},{"q":"Text: „Ben hilft seiner Oma im Garten. Zuerst gießt er die Tomaten. Dann pflückt Oma drei reife Erdbeeren. Ein Schmetterling landet auf einer Blume. Zum Schluss räumen sie die Gießkanne in den Schuppen.“ – Wie viele Erdbeeren pflückt Oma?","opts":["Drei","Zwei","Vier","Fünf"],"ans":0,"pictureId":"L02"},{"q":"Text: „Ben hilft seiner Oma im Garten. Zuerst gießt er die Tomaten. Dann pflückt Oma drei reife Erdbeeren. Ein Schmetterling landet auf einer Blume. Zum Schluss räumen sie die Gießkanne in den Schuppen.“ – Welches Tier landet auf einer Blume?","opts":["Ein Schmetterling","Eine Biene","Ein Käfer","Ein Vogel"],"ans":0,"pictureId":"L02"},{"q":"Text: „Ben hilft seiner Oma im Garten. Zuerst gießt er die Tomaten. Dann pflückt Oma drei reife Erdbeeren. Ein Schmetterling landet auf einer Blume. Zum Schluss räumen sie die Gießkanne in den Schuppen.“ – Wohin stellen sie die Gießkanne?","opts":["In den Schuppen","In die Küche","Auf den Tisch","Ins Auto"],"ans":0,"pictureId":"L02"},{"q":"Text: „Auf dem Schulhof entdeckt Amir eine kleine Feder. Er zeigt sie seiner Freundin Ella. Gemeinsam suchen sie den Vogel, finden aber nur ein Nest im Apfelbaum. Die Feder legen sie vorsichtig neben das Nest.“ – Was entdeckt Amir auf dem Schulhof?","opts":["Eine Feder","Einen Ball","Ein Blatt","Einen Schlüssel"],"ans":0,"pictureId":"L03"},{"q":"Text: „Auf dem Schulhof entdeckt Amir eine kleine Feder. Er zeigt sie seiner Freundin Ella. Gemeinsam suchen sie den Vogel, finden aber nur ein Nest im Apfelbaum. Die Feder legen sie vorsichtig neben das Nest.“ – Wem zeigt er den Fund?","opts":["Ella","Seinem Bruder","Der Lehrerin","Seiner Mutter"],"ans":0,"pictureId":"L03"},{"q":"Text: „Auf dem Schulhof entdeckt Amir eine kleine Feder. Er zeigt sie seiner Freundin Ella. Gemeinsam suchen sie den Vogel, finden aber nur ein Nest im Apfelbaum. Die Feder legen sie vorsichtig neben das Nest.“ – Wonach suchen die Kinder?","opts":["Nach dem Vogel","Nach einem Apfel","Nach einem Buch","Nach einer Bank"],"ans":0,"pictureId":"L03"},{"q":"Text: „Auf dem Schulhof entdeckt Amir eine kleine Feder. Er zeigt sie seiner Freundin Ella. Gemeinsam suchen sie den Vogel, finden aber nur ein Nest im Apfelbaum. Die Feder legen sie vorsichtig neben das Nest.“ – Wo finden sie ein Nest?","opts":["Im Apfelbaum","Im Sandkasten","Auf dem Dach","Im Gebüsch"],"ans":0,"pictureId":"L03"},{"q":"Text: „Auf dem Schulhof entdeckt Amir eine kleine Feder. Er zeigt sie seiner Freundin Ella. Gemeinsam suchen sie den Vogel, finden aber nur ein Nest im Apfelbaum. Die Feder legen sie vorsichtig neben das Nest.“ – Wohin legen sie die Feder?","opts":["Neben das Nest","In den Ranzen","Auf die Bank","Ins Klassenzimmer"],"ans":0,"pictureId":"L03"},{"q":"Text: „Nora backt mit ihrem Bruder einen Kuchen. Sie mischen Mehl, Milch und zwei Eier in einer Schüssel. Der Kuchen bleibt dreißig Minuten im Ofen. Währenddessen deckt Nora den Tisch mit blauen Tellern.“ – Mit wem backt Nora?","opts":["Mit ihrem Bruder","Mit ihrer Oma","Mit ihrer Freundin","Mit ihrem Vater"],"ans":0,"pictureId":"L04"},{"q":"Text: „Nora backt mit ihrem Bruder einen Kuchen. Sie mischen Mehl, Milch und zwei Eier in einer Schüssel. Der Kuchen bleibt dreißig Minuten im Ofen. Währenddessen deckt Nora den Tisch mit blauen Tellern.“ – Was geben sie in die Schüssel?","opts":["Mehl, Milch und Eier","Äpfel, Wasser und Salz","Brot, Käse und Öl","Reis, Saft und Zucker"],"ans":0,"pictureId":"L04"},{"q":"Text: „Nora backt mit ihrem Bruder einen Kuchen. Sie mischen Mehl, Milch und zwei Eier in einer Schüssel. Der Kuchen bleibt dreißig Minuten im Ofen. Währenddessen deckt Nora den Tisch mit blauen Tellern.“ – Wie viele Eier verwenden sie?","opts":["Zwei","Eins","Drei","Vier"],"ans":0,"pictureId":"L04"},{"q":"Text: „Nora backt mit ihrem Bruder einen Kuchen. Sie mischen Mehl, Milch und zwei Eier in einer Schüssel. Der Kuchen bleibt dreißig Minuten im Ofen. Währenddessen deckt Nora den Tisch mit blauen Tellern.“ – Wie lange bleibt der Kuchen im Ofen?","opts":["Dreißig Minuten","Zehn Minuten","Zwanzig Minuten","Eine Stunde"],"ans":0,"pictureId":"L04"},{"q":"Text: „Nora backt mit ihrem Bruder einen Kuchen. Sie mischen Mehl, Milch und zwei Eier in einer Schüssel. Der Kuchen bleibt dreißig Minuten im Ofen. Währenddessen deckt Nora den Tisch mit blauen Tellern.“ – Welche Farbe haben die Teller?","opts":["Blau","Rot","Gelb","Grün"],"ans":0,"pictureId":"L04"},{"q":"Text: „Nach dem Regen bildet sich eine Pfütze vor Lios Haus. Lio setzt seine gelben Gummistiefel an und springt hinein. Sein Hund Flocke bleibt am trockenen Rand. Danach hängen die Stiefel zum Trocknen an der Tür.“ – Was bildet sich nach dem Regen?","opts":["Eine Pfütze","Ein Schneemann","Ein See im Garten","Ein Sandhaufen"],"ans":0,"pictureId":"L05"},{"q":"Text: „Nach dem Regen bildet sich eine Pfütze vor Lios Haus. Lio setzt seine gelben Gummistiefel an und springt hinein. Sein Hund Flocke bleibt am trockenen Rand. Danach hängen die Stiefel zum Trocknen an der Tür.“ – Welche Farbe haben Lios Stiefel?","opts":["Gelb","Rot","Schwarz","Blau"],"ans":0,"pictureId":"L05"},{"q":"Text: „Nach dem Regen bildet sich eine Pfütze vor Lios Haus. Lio setzt seine gelben Gummistiefel an und springt hinein. Sein Hund Flocke bleibt am trockenen Rand. Danach hängen die Stiefel zum Trocknen an der Tür.“ – Was macht Lio in der Pfütze?","opts":["Er springt hinein","Er schwimmt","Er baut ein Boot","Er pflanzt Blumen"],"ans":0,"pictureId":"L05"},{"q":"Text: „Nach dem Regen bildet sich eine Pfütze vor Lios Haus. Lio setzt seine gelben Gummistiefel an und springt hinein. Sein Hund Flocke bleibt am trockenen Rand. Danach hängen die Stiefel zum Trocknen an der Tür.“ – Wie heißt der Hund?","opts":["Flocke","Bello","Rex","Milo"],"ans":0,"pictureId":"L05"},{"q":"Text: „Nach dem Regen bildet sich eine Pfütze vor Lios Haus. Lio setzt seine gelben Gummistiefel an und springt hinein. Sein Hund Flocke bleibt am trockenen Rand. Danach hängen die Stiefel zum Trocknen an der Tür.“ – Wo trocknen die Stiefel?","opts":["An der Tür","Auf dem Dach","Im Schrank","Im Auto"],"ans":0,"pictureId":"L05"},{"q":"Text: „Im Herbst besucht die Klasse einen Bauernhof. Bauer Hannes zeigt den Kindern die Kühe und den großen Traktor. Jule darf ein Huhn füttern. Vor der Rückfahrt essen alle ihre Brote unter einem Apfelbaum.“ – Wohin fährt die Klasse?","opts":["Auf einen Bauernhof","In ein Museum","An den Strand","In eine Bücherei"],"ans":0,"pictureId":"L06"},{"q":"Text: „Im Herbst besucht die Klasse einen Bauernhof. Bauer Hannes zeigt den Kindern die Kühe und den großen Traktor. Jule darf ein Huhn füttern. Vor der Rückfahrt essen alle ihre Brote unter einem Apfelbaum.“ – Wie heißt der Bauer?","opts":["Hannes","Jonas","Paul","Emil"],"ans":0,"pictureId":"L06"},{"q":"Text: „Im Herbst besucht die Klasse einen Bauernhof. Bauer Hannes zeigt den Kindern die Kühe und den großen Traktor. Jule darf ein Huhn füttern. Vor der Rückfahrt essen alle ihre Brote unter einem Apfelbaum.“ – Welches Fahrzeug zeigt er?","opts":["Einen Traktor","Ein Boot","Einen Bus","Ein Flugzeug"],"ans":0,"pictureId":"L06"},{"q":"Text: „Im Herbst besucht die Klasse einen Bauernhof. Bauer Hannes zeigt den Kindern die Kühe und den großen Traktor. Jule darf ein Huhn füttern. Vor der Rückfahrt essen alle ihre Brote unter einem Apfelbaum.“ – Was darf Jule füttern?","opts":["Ein Huhn","Eine Kuh","Ein Pferd","Ein Schaf"],"ans":0,"pictureId":"L06"},{"q":"Text: „Im Herbst besucht die Klasse einen Bauernhof. Bauer Hannes zeigt den Kindern die Kühe und den großen Traktor. Jule darf ein Huhn füttern. Vor der Rückfahrt essen alle ihre Brote unter einem Apfelbaum.“ – Wo essen die Kinder ihre Brote?","opts":["Unter einem Apfelbaum","Im Traktor","Im Stall","Am Fluss"],"ans":0,"pictureId":"L06"},{"q":"Text: „Theo baut aus Kartons eine Raumstation. Seine Schwester klebt silberne Sterne an die Wände. Ein kleiner Spielzeugroboter bekommt einen Platz am Fenster. Als es dunkel wird, leuchten sie mit einer Taschenlampe auf die Sterne.“ – Woraus baut Theo eine Raumstation?","opts":["Aus Kartons","Aus Kissen","Aus Holzklötzen","Aus Decken"],"ans":0,"pictureId":"L07"},{"q":"Text: „Theo baut aus Kartons eine Raumstation. Seine Schwester klebt silberne Sterne an die Wände. Ein kleiner Spielzeugroboter bekommt einen Platz am Fenster. Als es dunkel wird, leuchten sie mit einer Taschenlampe auf die Sterne.“ – Wer klebt Sterne an die Wände?","opts":["Seine Schwester","Sein Vater","Sein Freund","Seine Oma"],"ans":0,"pictureId":"L07"},{"q":"Text: „Theo baut aus Kartons eine Raumstation. Seine Schwester klebt silberne Sterne an die Wände. Ein kleiner Spielzeugroboter bekommt einen Platz am Fenster. Als es dunkel wird, leuchten sie mit einer Taschenlampe auf die Sterne.“ – Welche Farbe haben die Sterne?","opts":["Silbern","Gold","Rot","Grün"],"ans":0,"pictureId":"L07"},{"q":"Text: „Theo baut aus Kartons eine Raumstation. Seine Schwester klebt silberne Sterne an die Wände. Ein kleiner Spielzeugroboter bekommt einen Platz am Fenster. Als es dunkel wird, leuchten sie mit einer Taschenlampe auf die Sterne.“ – Wo steht der Spielzeugroboter?","opts":["Am Fenster","Unter dem Tisch","Auf dem Bett","Neben der Tür"],"ans":0,"pictureId":"L07"},{"q":"Text: „Theo baut aus Kartons eine Raumstation. Seine Schwester klebt silberne Sterne an die Wände. Ein kleiner Spielzeugroboter bekommt einen Platz am Fenster. Als es dunkel wird, leuchten sie mit einer Taschenlampe auf die Sterne.“ – Womit leuchten die Kinder auf die Sterne?","opts":["Mit einer Taschenlampe","Mit einer Kerze","Mit dem Handy","Mit einer Lampe am Fahrrad"],"ans":0,"pictureId":"L07"},{"q":"Text: „Morgens fährt Pia mit dem Bus zur Bücherei. Sie gibt ein Bilderbuch zurück und leiht ein Buch über Wale aus. Die Bibliothekarin steckt den Ausweis in Pias Tasche. Auf dem Heimweg steigt Pia zwei Haltestellen früher aus.“ – Wohin fährt Pia?","opts":["Zur Bücherei","Zum Schwimmbad","Zum Sportplatz","Zum Bahnhof"],"ans":0,"pictureId":"L08"},{"q":"Text: „Morgens fährt Pia mit dem Bus zur Bücherei. Sie gibt ein Bilderbuch zurück und leiht ein Buch über Wale aus. Die Bibliothekarin steckt den Ausweis in Pias Tasche. Auf dem Heimweg steigt Pia zwei Haltestellen früher aus.“ – Was gibt sie zurück?","opts":["Ein Bilderbuch","Ein Heft","Einen Ball","Einen Schlüssel"],"ans":0,"pictureId":"L08"},{"q":"Text: „Morgens fährt Pia mit dem Bus zur Bücherei. Sie gibt ein Bilderbuch zurück und leiht ein Buch über Wale aus. Die Bibliothekarin steckt den Ausweis in Pias Tasche. Auf dem Heimweg steigt Pia zwei Haltestellen früher aus.“ – Worüber handelt das neue Buch?","opts":["Über Wale","Über Vulkane","Über Pferde","Über Pflanzen"],"ans":0,"pictureId":"L08"},{"q":"Text: „Morgens fährt Pia mit dem Bus zur Bücherei. Sie gibt ein Bilderbuch zurück und leiht ein Buch über Wale aus. Die Bibliothekarin steckt den Ausweis in Pias Tasche. Auf dem Heimweg steigt Pia zwei Haltestellen früher aus.“ – Was steckt die Bibliothekarin in Pias Tasche?","opts":["Den Ausweis","Eine Karte","Einen Stift","Ein Lesezeichen"],"ans":0,"pictureId":"L08"},{"q":"Text: „Morgens fährt Pia mit dem Bus zur Bücherei. Sie gibt ein Bilderbuch zurück und leiht ein Buch über Wale aus. Die Bibliothekarin steckt den Ausweis in Pias Tasche. Auf dem Heimweg steigt Pia zwei Haltestellen früher aus.“ – Wie fährt Pia zur Bücherei?","opts":["Mit dem Bus","Mit dem Zug","Mit dem Fahrrad","Zu Fuß"],"ans":0,"pictureId":"L08"},{"q":"Text: „Im Winter baut Malik mit seiner Mutter einen Schneemann. Sie setzen ihm eine Karotte als Nase auf. Maliks rote Mütze kommt auf den Kopf des Schneemanns. Dann ziehen die beiden ihre nassen Handschuhe aus und trinken warmen Tee.“ – Wann bauen Malik und seine Mutter einen Schneemann?","opts":["Im Winter","Im Sommer","Im Frühling","Im Herbst"],"ans":0,"pictureId":"L09"},{"q":"Text: „Im Winter baut Malik mit seiner Mutter einen Schneemann. Sie setzen ihm eine Karotte als Nase auf. Maliks rote Mütze kommt auf den Kopf des Schneemanns. Dann ziehen die beiden ihre nassen Handschuhe aus und trinken warmen Tee.“ – Woraus ist die Nase?","opts":["Aus einer Karotte","Aus einem Stock","Aus einem Knopf","Aus einem Blatt"],"ans":0,"pictureId":"L09"},{"q":"Text: „Im Winter baut Malik mit seiner Mutter einen Schneemann. Sie setzen ihm eine Karotte als Nase auf. Maliks rote Mütze kommt auf den Kopf des Schneemanns. Dann ziehen die beiden ihre nassen Handschuhe aus und trinken warmen Tee.“ – Welche Farbe hat Maliks Mütze?","opts":["Rot","Blau","Gelb","Grün"],"ans":0,"pictureId":"L09"},{"q":"Text: „Im Winter baut Malik mit seiner Mutter einen Schneemann. Sie setzen ihm eine Karotte als Nase auf. Maliks rote Mütze kommt auf den Kopf des Schneemanns. Dann ziehen die beiden ihre nassen Handschuhe aus und trinken warmen Tee.“ – Was ziehen die beiden aus?","opts":["Ihre nassen Handschuhe","Ihre Schuhe","Ihre Jacken","Ihre Mützen"],"ans":0,"pictureId":"L09"},{"q":"Text: „Im Winter baut Malik mit seiner Mutter einen Schneemann. Sie setzen ihm eine Karotte als Nase auf. Maliks rote Mütze kommt auf den Kopf des Schneemanns. Dann ziehen die beiden ihre nassen Handschuhe aus und trinken warmen Tee.“ – Was trinken sie danach?","opts":["Warmen Tee","Kalte Milch","Apfelsaft","Wasser"],"ans":0,"pictureId":"L09"},{"q":"Text: „Sami pflanzt mit seiner Klasse Sonnenblumen. Jedes Kind füllt Erde in einen kleinen Topf. Die Lehrerin gibt jedem einen Samen. Nach dem Gießen stellen sie die Töpfe auf die Fensterbank im Klassenraum.“ – Was pflanzt Sami mit der Klasse?","opts":["Sonnenblumen","Tulpen","Bohnen","Kürbisse"],"ans":0,"pictureId":"L10"},{"q":"Text: „Sami pflanzt mit seiner Klasse Sonnenblumen. Jedes Kind füllt Erde in einen kleinen Topf. Die Lehrerin gibt jedem einen Samen. Nach dem Gießen stellen sie die Töpfe auf die Fensterbank im Klassenraum.“ – Wohin füllt jedes Kind die Erde?","opts":["In einen kleinen Topf","In einen Eimer","In eine Tüte","In eine Schale"],"ans":0,"pictureId":"L10"},{"q":"Text: „Sami pflanzt mit seiner Klasse Sonnenblumen. Jedes Kind füllt Erde in einen kleinen Topf. Die Lehrerin gibt jedem einen Samen. Nach dem Gießen stellen sie die Töpfe auf die Fensterbank im Klassenraum.“ – Was gibt die Lehrerin jedem Kind?","opts":["Einen Samen","Eine Blume","Einen Apfel","Eine Gießkanne"],"ans":0,"pictureId":"L10"},{"q":"Text: „Sami pflanzt mit seiner Klasse Sonnenblumen. Jedes Kind füllt Erde in einen kleinen Topf. Die Lehrerin gibt jedem einen Samen. Nach dem Gießen stellen sie die Töpfe auf die Fensterbank im Klassenraum.“ – Was machen die Kinder nach dem Pflanzen?","opts":["Sie gießen die Erde","Sie malen die Töpfe","Sie ernten die Blumen","Sie packen die Töpfe ein"],"ans":0,"pictureId":"L10"},{"q":"Text: „Sami pflanzt mit seiner Klasse Sonnenblumen. Jedes Kind füllt Erde in einen kleinen Topf. Die Lehrerin gibt jedem einen Samen. Nach dem Gießen stellen sie die Töpfe auf die Fensterbank im Klassenraum.“ – Wohin stellen sie die Töpfe?","opts":["Auf die Fensterbank","In den Flur","In den Schrank","Vor die Schule"],"ans":0,"pictureId":"L10"}];
+  let order=[], idx=0, score=0, locked=false;
+  const qText=document.getElementById('qText'), optsEl=document.getElementById('opts'), fb=document.getElementById('fb'), roundEl=document.getElementById('roundEl'), scoreEl=document.getElementById('scoreEl'), restartBtn=document.getElementById('restartBtn');
+
+  document.getElementById('skinSel').addEventListener('change', e => { document.body.setAttribute('data-skin', e.target.value); beep(520,0.06); });
+
+  function shuffle(items) {
+    for (let i=items.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [items[i],items[j]]=[items[j],items[i]]; }
+    return items;
+  }
+  const storyPicture = window.MausOrbitPictures?.slot(fb);
+  const continueStory = document.createElement('button');
+  continueStory.type = 'button';
+  continueStory.id = 'continueStory';
+  continueStory.className = 'restart';
+  continueStory.textContent = 'Weiter';
+  continueStory.hidden = true;
+  fb.parentNode.insertBefore(continueStory, storyPicture?.nextSibling ?? fb.nextSibling);
+  function nextQuestion() { idx++; locked=false; show(); }
+  continueStory.addEventListener('click', () => {
+    if (locked && !continueStory.hidden) nextQuestion();
+  });
+  function start() {
+    const roundCount=Math.max(1,Math.min(50,Number(window.__MAUSORBIT_GAME_SETUP__?.setting)||50)); order=shuffle([...QUESTIONS]).slice(0,roundCount); idx=0; score=0; locked=false;
+    restartBtn.style.display='none'; show();
+  }
+
+  function show() {
+    window.MausOrbitPictures?.clear(storyPicture);
+    continueStory.hidden = true;
+    roundEl.textContent='Runde '+Math.min(idx+1,order.length)+'/'+order.length;
+    scoreEl.textContent='Punkte: '+score;
+    if (idx>=order.length) {
+      qText.textContent='🎉 Geschafft! '+score+' von '+(order.length*10)+' Punkten!';
+      optsEl.innerHTML=''; fb.textContent='Super gemacht!'; fb.className='fb ok';
+      restartBtn.style.display='inline-block'; beep(660,0.16,'triangle'); return;
+    }
+    const cur=order[idx];
+    qText.textContent=cur.q; fb.textContent=''; fb.className='fb'; optsEl.innerHTML='';
+    const choices=shuffle(cur.opts.map((label,index)=>({label,correct:index===cur.ans})));
+    window.MausOrbitTaskEngine.mountFlyingChoiceRunner(optsEl, choices, (choice, button) => {
+      const { correct } = choice;
+      if(locked) return;
+      if(correct) {
+        locked=true; score+=10; button.classList.add('ok'); fb.textContent='✅ Richtig! +10 Punkte'; fb.className='fb ok';
+        beep(587,0.1,'triangle'); setTimeout(()=>beep(880,0.14,'triangle'),90);
+        if (window.MausOrbitPictures?.put(storyPicture, cur.pictureId, 'story')) {
+          continueStory.hidden = false;
+          continueStory.focus();
+        } else setTimeout(nextQuestion, 750);
+      } else {
+        button.classList.add('err'); fb.textContent='❌ Leider falsch – versuche es noch einmal!'; fb.className='fb err';
+        beep(180,0.18,'sawtooth');
+      }
+    });
+  }
+  restartBtn.onclick=start;
+  start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Ocean Explorer – Tiefsee – MausOrbit Education</title>
+<style>
+  :root { --bg:#040714; --panel:rgba(12,18,40,0.92); --accent:#00f0ff; --gold:#ffd166; --ok:#06d6a0; --err:#ff5c8a; --text:#f4f7ff; }
+  body[data-skin="neon"] { --bg:#090418; --accent:#ff2a85; --gold:#00f5d4; }
+  body[data-skin="gold"] { --bg:#120d04; --accent:#ffd166; --gold:#ff9f1c; }
+  body[data-skin="ocean"] { --bg:#03151e; --accent:#38bdf8; --gold:#a7f3d0; }
+  * { box-sizing:border-box; margin:0; padding:0; user-select:none; }
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; }
+  #stars { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  #app { position:relative; z-index:1; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:14px 18px; max-width:780px; margin:0 auto; gap:12px; }
+  .hud { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--panel); border:1px solid rgba(0,240,255,0.3); border-radius:14px; padding:10px 14px; }
+  .hud-title { font-weight:800; color:var(--accent); font-size:1.05rem; }
+  .hud-stats { display:flex; gap:14px; font-weight:700; color:var(--gold); font-size:0.92rem; }
+  .skin-select { background:rgba(255,255,255,0.08); color:var(--text); border:1px solid var(--accent); border-radius:8px; padding:5px 10px; font-size:0.85rem; font-weight:600; cursor:pointer; }
+  .card { background:var(--panel); border:1px solid rgba(0,240,255,0.35); border-radius:18px; padding:22px; text-align:center; margin:auto 0; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
+  .q-text { font-size:clamp(1.05rem,2.4vw,1.35rem); font-weight:800; color:var(--gold); margin-bottom:18px; line-height:1.35; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
+  .opt-btn { background:rgba(255,255,255,0.06); border:2px solid rgba(0,240,255,0.35); border-radius:14px; padding:14px 16px; color:var(--text); font-size:1rem; font-weight:700; cursor:pointer; transition:all 0.15s ease; }
+  .opt-btn:hover { border-color:var(--accent); background:rgba(0,240,255,0.12); transform:translateY(-2px); }
+  .opt-btn.ok { background:rgba(6,214,160,0.22); border-color:var(--ok); color:#fff; }
+  .opt-btn.err { background:rgba(255,92,138,0.22); border-color:var(--err); color:#fff; }
+  .fb { margin-top:14px; min-height:1.4em; font-weight:700; font-size:0.95rem; }
+  .fb.ok { color:var(--ok); }
+  .fb.err { color:var(--err); }
+  .restart { margin-top:12px; background:linear-gradient(135deg,var(--accent),#00a8ff); color:#041022; border:none; border-radius:10px; padding:10px 18px; font-weight:800; cursor:pointer; display:none; }
+</style>
+</head>
+<body data-skin="space">
+<canvas id="stars"></canvas>
+<div id="app">
+  <div class="hud">
+    <div class="hud-title">🌊 Ocean Explorer – Tiefsee</div>
+    <div class="hud-stats"><span id="roundEl">Runde 1</span><span id="scoreEl">Punkte: 0</span></div>
+    <select id="skinSel" class="skin-select" aria-label="Skin wählen">
+      <option value="space">🌌 Weltraum (Standard)</option>
+      <option value="neon">⚡ Neon-Cyber</option>
+      <option value="gold">☀️ Sonnen-Gold</option>
+      <option value="ocean">🌊 Tiefsee</option>
+    </select>
+  </div>
+  <div class="card">
+    <div id="qText" class="q-text"></div>
+    <div id="opts" class="opts"></div>
+    <div id="fb" class="fb"></div>
+    <button id="restartBtn" class="restart" type="button">🔄 Nochmal spielen</button>
+  </div>
+  <div style="text-align:center;font-size:0.82rem;color:#9eb0d6;">MausOrbit Education • Grundschul-Challenge</div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const c = document.getElementById('stars'), ctx = c.getContext('2d');
+  let stars = [];
+  function resize() {
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({length:95}, () => ({x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*1.7+0.4, s:Math.random()*0.35+0.1}));
+  }
+  addEventListener('resize', resize); resize();
+  (function loop() {
+    ctx.clearRect(0,0,c.width,c.height); ctx.fillStyle='#fff';
+    stars.forEach(st => { st.y+=st.s; if(st.y>c.height){st.y=0;st.x=Math.random()*c.width;} ctx.globalAlpha=0.5; ctx.beginPath(); ctx.arc(st.x,st.y,st.r,0,Math.PI*2); ctx.fill(); });
+    requestAnimationFrame(loop);
+  })();
+
+  let actx = null;
+  function beep(f, d, t='sine') {
+    try {
+      actx = actx || new (AudioContext || webkitAudioContext)();
+      if (actx.state==='suspended') actx.resume();
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=t; o.frequency.value=f; g.gain.setValueAtTime(0.08, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+d);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
+    } catch {}
+  }
+
+  const QUESTIONS = [{"q":"Welches Tier ist das größte bekannte Tier der Erde und lebt im Meer?","opts":["Der Blauwal","Der Delfin","Der weiße Hai","Der Oktopus"],"ans":0},{"q":"Wie viele Arme hat ein Oktopus normalerweise?","opts":["Acht","Vier","Sechs","Zehn"],"ans":0},{"q":"Womit atmen die meisten Fische unter Wasser?","opts":["Mit Kiemen","Mit Lungen wie Menschen","Mit Federn","Mit der Haut allein"],"ans":0},{"q":"Welches Meerestier ist ein Säugetier und atmet Luft?","opts":["Der Delfin","Die Krabbe","Der Seestern","Der Clownfisch"],"ans":0},{"q":"Wo leben viele Korallen und bunte Rifffische?","opts":["Am Korallenriff","In der Wüste","Auf einem Gletscher","Im Nadelwald"],"ans":0},{"q":"Welches Tier hat ein hartes Außenskelett und läuft oft seitwärts?","opts":["Die Krabbe","Die Qualle","Der Aal","Die Robbe"],"ans":0},{"q":"Was sind Korallen?","opts":["Tiere, die meist fest am Meeresboden leben","Pflanzen mit Wurzeln im Sand","Steine ohne Lebewesen","Fische mit Schuppen"],"ans":0},{"q":"Was hilft einer Meeresschildkröte beim Schwimmen?","opts":["Ihre großen Flossen","Ihre Federn","Ihre sechs Beine","Ihr Fell"],"ans":0},{"q":"Wie atmen Meeresschildkröten?","opts":["Sie holen Luft mit Lungen","Sie atmen nur durch Kiemen","Sie atmen durch Federn","Sie brauchen keine Luft"],"ans":0},{"q":"Was ist Plankton?","opts":["Kleine oder winzige Lebewesen, die im Wasser treiben","Eine Art Korallenriff","Ein Unterwasserberg","Ein Fischernetz"],"ans":0},{"q":"Was fressen viele Bartenwale aus dem Wasser?","opts":["Kleine Tiere wie Krill","Nur Seegras","Nur Muschelschalen","Nur Sand"],"ans":0},{"q":"Welches Tier ist ein Fisch?","opts":["Der Clownfisch","Der Delfin","Die Robbe","Der Seeotter"],"ans":0},{"q":"Was ist eine Qualle?","opts":["Ein weiches Meerestier mit Tentakeln","Ein gepanzerter Fisch","Ein Meeressäugetier mit Fell","Eine Wasserpflanze"],"ans":0},{"q":"Was können die Tentakel mancher Quallen?","opts":["Beute fangen und sich verteidigen","Wasser in Luft verwandeln","Schalen bauen","Fliegen"],"ans":0},{"q":"Was schützt den Körper eines Hais?","opts":["Eine Haut mit kleinen zahnartigen Schuppen","Ein Fell","Federn","Eine harte Krabbenschale"],"ans":0},{"q":"Woraus besteht das Skelett eines Hais hauptsächlich?","opts":["Aus Knorpel","Aus Holz","Aus Federn","Aus einer Korallenschale"],"ans":0},{"q":"Wie gelangt Wasser bei vielen Fischen an die Kiemen?","opts":["Es strömt durch das Maul über die Kiemen","Es wird durch die Flossen gesogen","Es kommt aus den Ohren","Es wird durch die Schuppen gefiltert"],"ans":0},{"q":"Warum müssen Delfine regelmäßig an die Wasseroberfläche?","opts":["Um Luft zu holen","Um ihre Kiemen zu spülen","Um Federn zu trocknen","Um Korallen zu fressen"],"ans":0},{"q":"Was ist ein Pinguin?","opts":["Ein Vogel, der gut schwimmt, aber nicht fliegen kann","Ein Fisch mit Federn","Ein Meeressäugetier","Ein Reptil mit Schuppen"],"ans":0},{"q":"Womit schwimmt ein Pinguin besonders gut?","opts":["Mit seinen flossenartigen Flügeln","Mit seinen Kiemen","Mit einem Schwanz wie ein Wal","Mit acht Armen"],"ans":0},{"q":"Welches Tier gehört zu den Meeressäugetieren?","opts":["Die Robbe","Der Thunfisch","Die Garnele","Der Seestern"],"ans":0},{"q":"Wie atmet eine Robbe?","opts":["Mit Lungen an der Luft","Mit Kiemen unter Wasser","Durch ihre Flossen","Durch ihre Hautschuppen"],"ans":0},{"q":"Was ist ein Seestern?","opts":["Ein wirbelloses Meerestier","Ein Fisch mit fünf Beinen","Eine Pflanze","Ein Säugetier"],"ans":0},{"q":"Welches Tier kann einen Stein benutzen, um eine Muschel zu öffnen?","opts":["Der Seeotter","Der Seestern","Der Pinguin","Der Clownfisch"],"ans":0},{"q":"Was bildet das harte Skelett vieler Steinkorallen?","opts":["Kalk","Holz","Papier","Eis"],"ans":0},{"q":"Was ist eine Korallenbleiche?","opts":["Korallen verlieren ihre farbgebenden Algen und werden heller","Korallen verwandeln sich in Fische","Korallen bekommen eine Muschelschale","Das Meer gefriert"],"ans":0},{"q":"Was ist eine Seeanemone?","opts":["Ein Nesseltier, das am Meeresboden lebt","Ein Vogel","Ein Hai","Eine Meerespflanze mit Wurzeln"],"ans":0},{"q":"Mit welchem Tier lebt der Clownfisch oft zwischen Tentakeln?","opts":["Mit einer Seeanemone","Mit einer Krabbe","Mit einem Seestern","Mit einer Robbe"],"ans":0},{"q":"Was treiben Meeresströmungen durch den Ozean?","opts":["Wassermassen","Nur Sandkörner","Nur Korallen","Luftblasen ohne Wasser"],"ans":0},{"q":"Was verursacht viele Wellen an der Meeresoberfläche?","opts":["Wind, der über das Wasser weht","Fische, die springen","Mondlicht","Korallenwachstum"],"ans":0},{"q":"Was beeinflusst die Gezeiten an den Küsten besonders?","opts":["Die Anziehungskraft des Mondes und auch der Sonne","Der Wind allein","Das Licht der Sterne","Vulkane an Land"],"ans":0},{"q":"Warum ist es in großer Meerestiefe dunkel?","opts":["Sonnenlicht dringt nur begrenzt tief ins Wasser","Dort gibt es keine Luftblasen","Fische schalten das Licht aus","Das Wasser ist aus schwarzem Stein"],"ans":0},{"q":"Was machen viele Meerespflanzen und Algen nahe der Oberfläche mit Sonnenlicht?","opts":["Sie nutzen es zur Fotosynthese","Sie verwandeln es in Sand","Sie nutzen es zum Hören","Sie machen daraus Salz"],"ans":0},{"q":"Was ist eine Nahrungskette im Meer?","opts":["Eine Folge, wer wen als Nahrung frisst","Eine Reihe von Bojen","Ein Kabel unter Wasser","Eine Kette aus Muscheln"],"ans":0},{"q":"Wovon ernähren sich viele kleine Meerestiere?","opts":["Von Plankton oder Algen","Von Steinen","Von Meerwasser allein","Von Luft"],"ans":0},{"q":"Was können Seegraswiesen vielen Meerestieren bieten?","opts":["Nahrung und Verstecke","Schnee und Eis","Süßwasserquellen über Wasser","Nester aus Holz"],"ans":0},{"q":"Was ist Tang?","opts":["Große Algen, die im Meer wachsen","Ein Meeressäugetier","Ein Korallenfisch","Ein Unterwasserfels"],"ans":0},{"q":"Wo leben viele Kelpwälder?","opts":["In kühlen Küstenmeeren","In der Wüste","Auf hohen Bergen","In trockenen Höhlen"],"ans":0},{"q":"Was ist ein Hydrothermalquell am Meeresboden?","opts":["Eine Stelle, an der heißes, mineralreiches Wasser austritt","Ein Fluss an der Küste","Eine Koralleninsel","Ein Eisberg"],"ans":0},{"q":"Wie nennt man Tiere, die auf dem Meeresboden leben?","opts":["Bodenlebende Tiere","Flugtiere","Baumbewohner","Wüstentiere"],"ans":0},{"q":"Was ist eine Muschel?","opts":["Ein Weichtier mit zwei Schalenhälften","Ein Säugetier mit Fell","Ein Knochenfisch","Ein Vogel mit Flügeln"],"ans":0},{"q":"Was ist eine Auster?","opts":["Eine Muschel","Ein Tintenfisch","Ein Wal","Ein Seestern"],"ans":0},{"q":"Wozu dient der Tintenbeutel eines Tintenfischs?","opts":["Er kann eine dunkle Wolke zur Ablenkung abgeben","Er erzeugt Sauerstoff","Er baut ein Riff","Er filtert Salz aus dem Wasser"],"ans":0},{"q":"Wie bewegt sich ein Tintenfisch mit Rückstoß fort?","opts":["Er stößt Wasser aus und bewegt sich dadurch in die Gegenrichtung","Er schlägt mit Flügeln","Er rollt über den Boden","Er pumpt Luft aus den Kiemen"],"ans":0},{"q":"Was hilft einem Seepferdchen, sich an Seegras festzuhalten?","opts":["Sein eingerollter Schwanz","Seine Flügel","Sein Panzer","Seine Saugnäpfe an allen Armen"],"ans":0},{"q":"Was ist ein Narwalzahn, der wie ein Stoßzahn aussieht?","opts":["Ein stark verlängerter Zahn","Ein Horn aus Koralle","Eine Flosse","Eine Muschel"],"ans":0},{"q":"Was ist ein Orca?","opts":["Ein Delfin aus der Familie der Zahnwale","Ein Hai","Ein Pinguin","Eine Robbe"],"ans":0},{"q":"Wie heißt die Schicht aus sehr salzhaltigem Wasser in manchen Küstenbereichen?","opts":["Salzwasser","Süßwasser","Regenwasser","Quellwasser"],"ans":0},{"q":"Wie viel der Erdoberfläche ist ungefähr von Ozeanen bedeckt?","opts":["Etwa 71 Prozent","Etwa 10 Prozent","Etwa 35 Prozent","Etwa 99 Prozent"],"ans":0},{"q":"Wie nennt man Wasser, das aus Meerwasser verdunstet und später als Regen zurückkommt?","opts":["Teil des Wasserkreislaufs","Ein Magnetfeld","Eine Gezeitenwelle","Ein Korallenriff"],"ans":0}];
+  let order=[], idx=0, score=0, locked=false;
+  const qText=document.getElementById('qText'), optsEl=document.getElementById('opts'), fb=document.getElementById('fb'), roundEl=document.getElementById('roundEl'), scoreEl=document.getElementById('scoreEl'), restartBtn=document.getElementById('restartBtn');
+
+  document.getElementById('skinSel').addEventListener('change', e => { document.body.setAttribute('data-skin', e.target.value); beep(520,0.06); });
+
+  function shuffle(items) {
+    for (let i=items.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [items[i],items[j]]=[items[j],items[i]]; }
+    return items;
+  }
+  function start() {
+    const roundCount=Math.max(1,Math.min(50,Number(window.__MAUSORBIT_GAME_SETUP__?.setting)||50)); order=shuffle([...QUESTIONS]).slice(0,roundCount); idx=0; score=0; locked=false;
+    restartBtn.style.display='none'; show();
+  }
+
+  const feedbackPicture = window.MausOrbitPictures?.slot(fb);
+  function show() {
+    window.MausOrbitPictures?.clear(feedbackPicture);
+    roundEl.textContent='Runde '+Math.min(idx+1,order.length)+'/'+order.length;
+    scoreEl.textContent='Punkte: '+score;
+    if (idx>=order.length) {
+      qText.textContent='🎉 Geschafft! '+score+' von '+(order.length*10)+' Punkten!';
+      optsEl.innerHTML=''; fb.textContent='Super gemacht!'; fb.className='fb ok';
+      restartBtn.style.display='inline-block'; beep(660,0.16,'triangle'); return;
+    }
+    const cur=order[idx];
+    qText.textContent=cur.q; fb.textContent=''; fb.className='fb'; optsEl.innerHTML='';
+    const choices=shuffle(cur.opts.map((label,index)=>({label,correct:index===cur.ans})));
+    window.MausOrbitTaskEngine.mountFlyingChoiceRunner(optsEl, choices, (choice, button) => {
+      const { correct } = choice;
+      if(locked) return;
+      if(correct) {
+        locked=true; score+=10; button.classList.add('ok'); fb.textContent='✅ Richtig! +10 Punkte'; fb.className='fb ok';
+        const pictureId = ({
+          blauwal:'OC01', delfin:'OC03', 'große tümmler':'OC03', oktopus:'OC02', seeotter:'OC09', meeresschildkroete:'OC05',
+          qualle:'V-Q', pinguin:'V-P'
+        })[cur.opts[cur.ans].toLowerCase().replace(/^(der|die|das|ein|eine)\s+/, '').replace('ö','oe')];
+        window.MausOrbitPictures?.put(feedbackPicture, pictureId, 'context');
+        beep(587,0.1,'triangle'); setTimeout(()=>beep(880,0.14,'triangle'),90);
+        setTimeout(()=>{ idx++; locked=false; show(); }, 750);
+      } else {
+        button.classList.add('err'); fb.textContent='❌ Leider falsch – versuche es noch einmal!'; fb.className='fb err';
+        beep(180,0.18,'sawtooth');
+      }
+    });
+  }
+  restartBtn.onclick=start;
+  start();
+})();
+</script>
+</body>
+</html>

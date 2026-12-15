@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Memory Galaxy – MausOrbit Education</title>
+<style>
+  :root { --bg: #060916; --panel: rgba(16,22,44,0.92); --cyan: #00f0ff; --blue: #00a8ff; --violet: #9d4edd; --gold: #ffd166; --ok: #06d6a0; --text: #f4f7ff; --muted: #9aa8cc; }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; }
+  .hidden { display: none !important; }
+  .bar { display: flex; justify-content: space-between; align-items: center; }
+  .box { background: var(--panel); border: 1px solid rgba(0,240,255,0.35); border-radius: 14px; padding: 8px 14px; }
+  .btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 12px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+  .btn-primary { background: linear-gradient(135deg, var(--blue), var(--violet)); border: none; }
+  .board { margin: auto; display: grid; grid-template-columns: repeat(4, minmax(68px, 110px)); gap: 10px; justify-content: center; }
+  .mem-card { height: 90px; border-radius: 14px; border: 2px solid rgba(0,240,255,0.4); background: rgba(20,28,56,0.9); color: #fff; font-size: 1.4rem; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.15s; }
+  .mem-card.open { background: rgba(0,240,255,0.2); border-color: var(--gold); }
+  .mem-card.matched { background: rgba(6,214,160,0.25); border-color: var(--ok); cursor: default; }
+  .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(4,6,18,0.92); }
+  .panel { width: 100%; max-width: 560px; background: var(--panel); border: 1px solid rgba(0,240,255,0.35); border-radius: 22px; padding: 24px; text-align: center; }
+  .title { font-size: 2rem; font-weight: 900; background: linear-gradient(90deg, var(--cyan), #fff, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 14px 0; }
+  .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 12px; color: #fff; text-align: left; cursor: pointer; }
+  .card.selected { border-color: var(--cyan); background: rgba(0,240,255,0.16); }
+
+  .mem-card.mem-arrival { position:relative; isolation:isolate; overflow:hidden; background:#0d1b32; }
+  .mem-card.mem-arrival::before { content:""; position:absolute; inset:12% 2% 2%; pointer-events:none; clip-path:polygon(43% 0,57% 0,98% 100%,2% 100%); background:repeating-linear-gradient(169deg,transparent 0 11px,#a3eaff3a 13px 15px,transparent 17px 22px),linear-gradient(#1b4359,#207b9d8a); }
+  .mem-arrival-face { position:relative; z-index:1; display:grid; place-items:center; inline-size:72%; block-size:68%; border:1px solid #abe4fd; border-radius:10px; background:linear-gradient(145deg,#185489,#223771); box-shadow:0 6px 15px #0008; animation:memory-card-arrival 1.65s cubic-bezier(.56,.05,.79,.78) both; animation-delay:calc(var(--arrival-index)*40ms); pointer-events:none; }
+  .mem-card:focus-visible { outline:3px solid #ffd166; outline-offset:2px; }
+  .mem-card:focus-visible .mem-arrival-face { animation:none; }
+  @keyframes memory-card-arrival { from { transform:perspective(220px) translateY(-85%) translateZ(-230px) rotateX(16deg); opacity:.2; } to { transform:none; opacity:1; } }
+  @media (prefers-reduced-motion:reduce) { .mem-arrival-face,.mem-card { animation:none; transition:none; } }
+</style>
+</head>
+<body>
+<div id="app" class="hidden">
+  <div class="bar">
+    <div class="box">Züge: <strong id="hudMoves">0</strong> • Paare: <strong id="hudPairs" style="color:var(--gold)">0</strong></div>
+    <button class="btn" id="btnMenu">🏠 Menü</button>
+  </div>
+  <div class="board" id="board"></div>
+  <div></div>
+</div>
+
+<div id="menuOverlay" class="overlay">
+  <div class="panel">
+    <h1 class="title">Memory Galaxy</h1>
+    <p style="color:var(--gold); margin:4px 0 14px;">MausOrbit Education • Konzentration Klasse 1–4</p>
+    <div class="grid" id="levelGrid"></div>
+    <button class="btn btn-primary" id="btnStart">🚀 Mission starten</button>
+  </div>
+</div>
+
+<div id="resultOverlay" class="overlay hidden">
+  <div class="panel">
+    <h2 class="title" style="font-size:1.9rem;">Alle Paare gefunden! 🎉</h2>
+    <p id="resText" style="margin:12px 0; color:var(--gold);"></p>
+    <button class="btn btn-primary" id="btnAgain">🚀 Nochmal</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const MODES = [
+    { name: 'Stufe 1: Bildpaare', pairs: [['⭐','⭐'],['🌙','🌙'],['☀️','☀️'],['🪐','🪐'],['🚀','🚀'],['🌍','🌍']] },
+    { name: 'Stufe 2: Bild & Wort', pairs: [['⭐','Stern'],['🌙','Mond'],['☀️','Sonne'],['🌳','Baum'],['🏠','Haus'],['🍎','Apfel']] },
+    { name: 'Stufe 3–4: Rechenpaare', pairs: [['4 + 3','7'],['6 × 2','12'],['15 - 6','9'],['20 : 4','5'],['8 + 9','17'],['3 × 5','15'],['100 - 25','75'],['9 × 9','81']] }
+  ];
+  const picturePairs = [
+    [['V-STERN','Stern'],['V-M','Mond'],['V-S','Sonne'],null,['V-R','Rakete'],['V-ERDE','Erdkugel']],
+    [['V-STERN','Stern'],['V-M','Mond'],['V-S','Sonne'],['V-BAUM','Baum'],['V-H','Haus'],['V-A','Apfel']],
+  ];
+  let curMode = MODES[0], cards = [], openIdx = [], locked = false, moves = 0, matched = 0;
+  const gameTimers = new Set();
+  const later = (callback, delay) => {
+    const timer = setTimeout(() => { gameTimers.delete(timer); callback(); }, delay);
+    gameTimers.add(timer);
+    return timer;
+  };
+  function clearGameTimers() {
+    gameTimers.forEach(clearTimeout);
+    gameTimers.clear();
+  }
+
+  const lg = document.getElementById('levelGrid');
+  MODES.forEach((m, i) => {
+    const b = document.createElement('button');
+    b.className = 'card' + (i === 0 ? ' selected' : '');
+    b.innerHTML = `<strong>${m.name}</strong>`;
+    b.onclick = () => { curMode = m; lg.querySelectorAll('.card').forEach(c => c.classList.remove('selected')); b.classList.add('selected'); };
+    lg.appendChild(b);
+  });
+  const setupPairCount = window.__MAUSORBIT_GAME_SETUP__?.setting === 'standard' ? 8 : 6;
+  curMode = MODES.find(mode => mode.pairs.length === setupPairCount) || curMode;
+  lg.querySelectorAll('.card').forEach((card, index) => card.classList.toggle('selected', MODES[index] === curMode));
+
+  function start() {
+    clearGameTimers();
+    moves = 0; matched = 0; openIdx = []; locked = false;
+    cards = [];
+    curMode.pairs.forEach((p, pid) => {
+      const modeIndex = MODES.indexOf(curMode);
+      const picture = picturePairs[modeIndex]?.[pid] ?? null;
+      cards.push({ pid, label: p[0], picture, open: false, done: false });
+      cards.push({ pid, label: p[1], picture: modeIndex === 0 ? picture : null, open: false, done: false });
+    });
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    document.getElementById('menuOverlay').classList.add('hidden');
+    document.getElementById('resultOverlay').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    render(true);
+  }
+
+  function render(entering = false) {
+    document.getElementById('hudMoves').textContent = moves;
+    document.getElementById('hudPairs').textContent = `${matched} / ${curMode.pairs.length}`;
+    const board = document.getElementById('board');
+    const focused = board.contains(document.activeElement) ? document.activeElement.dataset.cardIndex : null;
+    board.innerHTML = '';
+    cards.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.className = 'mem-card' + (c.done ? ' matched' : (c.open ? ' open' : ''));
+      b.textContent = (c.open || c.done) ? c.label : '✦';
+      b.type = 'button';
+      b.dataset.pairId = String(c.pid);
+      b.dataset.cardIndex = String(i);
+      if (entering && !c.open && !c.done) {
+        b.classList.add('mem-arrival');
+        b.style.setProperty('--arrival-index', String(i));
+        const face = document.createElement('span');
+        face.className = 'mem-arrival-face';
+        face.textContent = '?';
+        face.setAttribute('aria-hidden', 'true');
+        b.replaceChildren(face);
+      }
+      const name = c.picture?.[1] ?? c.label;
+      b.setAttribute('aria-label', c.done ? `Karte ${i + 1}, Paar gefunden: ${name}` : (c.open ? `Karte ${i + 1}: ${name}` : `Karte ${i + 1}, verdeckt`));
+      if ((c.open || c.done) && c.picture) window.MausOrbitPictures?.put(b, c.picture[0], 'memory');
+      b.onclick = () => flip(i);
+      board.appendChild(b);
+    });
+    if (focused != null) board.children[Number(focused)]?.focus({ preventScroll: true });
+  }
+
+  function flip(i) {
+    if (locked || cards[i].open || cards[i].done) return;
+    cards[i].open = true;
+    openIdx.push(i);
+    render();
+    if (openIdx.length === 2) {
+      moves++; locked = true;
+      const [a, b] = openIdx;
+      if (cards[a].pid === cards[b].pid) {
+        cards[a].done = cards[b].done = true;
+        matched++; openIdx = []; locked = false; render();
+        if (matched === curMode.pairs.length) {
+          later(() => {
+            document.getElementById('app').classList.add('hidden');
+            document.getElementById('resText').textContent = `Geschafft in ${moves} Zügen!`;
+            document.getElementById('resultOverlay').classList.remove('hidden');
+          }, 400);
+        }
+      } else {
+        later(() => {
+          cards[a].open = cards[b].open = false;
+          openIdx = []; locked = false; render();
+        }, 800);
+      }
+    }
+  }
+
+  document.getElementById('btnStart').onclick = start;
+  document.getElementById('btnAgain').onclick = start;
+  document.getElementById('btnMenu').onclick = () => {
+    clearGameTimers(); locked = false; openIdx = [];
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('resultOverlay').classList.add('hidden');
+    document.getElementById('menuOverlay').classList.remove('hidden');
+  };
+})();
+</script>
+</body>
+</html>

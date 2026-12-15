@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Money Galaxy – MausOrbit Education</title>
+<style>
+  :root { --bg:#040714; --panel:rgba(12,18,40,0.92); --accent:#00f0ff; --gold:#ffd166; --ok:#06d6a0; --err:#ff5c8a; --text:#f4f7ff; }
+  body[data-skin="neon"] { --bg:#090418; --accent:#ff2a85; --gold:#00f5d4; }
+  body[data-skin="gold"] { --bg:#120d04; --accent:#ffd166; --gold:#ff9f1c; }
+  body[data-skin="ocean"] { --bg:#03151e; --accent:#38bdf8; --gold:#a7f3d0; }
+  * { box-sizing:border-box; margin:0; padding:0; user-select:none; }
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; }
+  #stars { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  #app { position:relative; z-index:1; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:14px 18px; max-width:780px; margin:0 auto; gap:12px; }
+  .hud { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--panel); border:1px solid rgba(0,240,255,0.3); border-radius:14px; padding:10px 14px; }
+  .hud-title { font-weight:800; color:var(--accent); font-size:1.05rem; }
+  .hud-stats { display:flex; gap:14px; font-weight:700; color:var(--gold); font-size:0.92rem; }
+  .skin-select { background:rgba(255,255,255,0.08); color:var(--text); border:1px solid var(--accent); border-radius:8px; padding:5px 10px; font-size:0.85rem; font-weight:600; cursor:pointer; }
+  .card { background:var(--panel); border:1px solid rgba(0,240,255,0.35); border-radius:18px; padding:22px; text-align:center; margin:auto 0; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
+  .q-text { font-size:clamp(1.05rem,2.4vw,1.35rem); font-weight:800; color:var(--gold); margin-bottom:18px; line-height:1.35; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
+  .opt-btn { background:rgba(255,255,255,0.06); border:2px solid rgba(0,240,255,0.35); border-radius:14px; padding:14px 16px; color:var(--text); font-size:1rem; font-weight:700; cursor:pointer; transition:all 0.15s ease; }
+  .opt-btn:hover { border-color:var(--accent); background:rgba(0,240,255,0.12); transform:translateY(-2px); }
+  .opt-btn.ok { background:rgba(6,214,160,0.22); border-color:var(--ok); color:#fff; }
+  .opt-btn.err { background:rgba(255,92,138,0.22); border-color:var(--err); color:#fff; }
+  .fb { margin-top:14px; min-height:1.4em; font-weight:700; font-size:0.95rem; }
+  .fb.ok { color:var(--ok); }
+  .fb.err { color:var(--err); }
+  .restart { margin-top:12px; background:linear-gradient(135deg,var(--accent),#00a8ff); color:#041022; border:none; border-radius:10px; padding:10px 18px; font-weight:800; cursor:pointer; display:none; }
+</style>
+</head>
+<body data-skin="space">
+<canvas id="stars"></canvas>
+<div id="app">
+  <div class="hud">
+    <div class="hud-title">🪙 Money Galaxy</div>
+    <div class="hud-stats"><span id="roundEl">Runde 1</span><span id="scoreEl">Punkte: 0</span></div>
+    <select id="skinSel" class="skin-select" aria-label="Skin wählen">
+      <option value="space">🌌 Weltraum (Standard)</option>
+      <option value="neon">⚡ Neon-Cyber</option>
+      <option value="gold">☀️ Sonnen-Gold</option>
+      <option value="ocean">🌊 Tiefsee</option>
+    </select>
+  </div>
+  <div class="card">
+    <div id="qText" class="q-text"></div>
+    <div id="opts" class="opts"></div>
+    <div id="fb" class="fb"></div>
+    <button id="restartBtn" class="restart" type="button">🔄 Nochmal spielen</button>
+  </div>
+  <div style="text-align:center;font-size:0.82rem;color:#9eb0d6;">MausOrbit Education • Grundschul-Challenge</div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const c = document.getElementById('stars'), ctx = c.getContext('2d');
+  let stars = [];
+  function resize() {
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({length:95}, () => ({x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*1.7+0.4, s:Math.random()*0.35+0.1}));
+  }
+  addEventListener('resize', resize); resize();
+  (function loop() {
+    ctx.clearRect(0,0,c.width,c.height); ctx.fillStyle='#fff';
+    stars.forEach(st => { st.y+=st.s; if(st.y>c.height){st.y=0;st.x=Math.random()*c.width;} ctx.globalAlpha=0.5; ctx.beginPath(); ctx.arc(st.x,st.y,st.r,0,Math.PI*2); ctx.fill(); });
+    requestAnimationFrame(loop);
+  })();
+
+  let actx = null;
+  function beep(f, d, t='sine') {
+    try {
+      actx = actx || new (AudioContext || webkitAudioContext)();
+      if (actx.state==='suspended') actx.resume();
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=t; o.frequency.value=f; g.gain.setValueAtTime(0.08, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+d);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
+    } catch {}
+  }
+
+  const QUESTIONS = [{"q":"Du kaufst ein Heft für 1 € und ein Radiergummi für 3 €. Wie viel bezahlst du zusammen?","opts":["4 €","5 €","6 €","3 €"],"ans":0},{"q":"Du kaufst ein Stift für 2 € und ein Buch für 6 €. Wie viel bezahlst du zusammen?","opts":["8 €","9 €","10 €","7 €"],"ans":0},{"q":"Du kaufst ein Lineal für 3 € und ein Apfel für 1 €. Wie viel bezahlst du zusammen?","opts":["4 €","5 €","6 €","3 €"],"ans":0},{"q":"Du kaufst ein Radiergummi für 4 € und ein Brötchen für 4 €. Wie viel bezahlst du zusammen?","opts":["8 €","9 €","10 €","7 €"],"ans":0},{"q":"Du kaufst ein Buch für 5 € und ein Saft für 7 €. Wie viel bezahlst du zusammen?","opts":["12 €","13 €","14 €","11 €"],"ans":0},{"q":"Du kaufst ein Apfel für 6 € und ein Ball für 2 €. Wie viel bezahlst du zusammen?","opts":["8 €","9 €","10 €","7 €"],"ans":0},{"q":"Du kaufst ein Brötchen für 7 € und ein Stickerbogen für 5 €. Wie viel bezahlst du zusammen?","opts":["12 €","13 €","14 €","11 €"],"ans":0},{"q":"Du kaufst ein Saft für 1 € und ein Heft für 8 €. Wie viel bezahlst du zusammen?","opts":["9 €","10 €","11 €","8 €"],"ans":0},{"q":"Du kaufst ein Ball für 2 € und ein Stift für 3 €. Wie viel bezahlst du zusammen?","opts":["5 €","6 €","7 €","4 €"],"ans":0},{"q":"Du kaufst ein Stickerbogen für 3 € und ein Lineal für 6 €. Wie viel bezahlst du zusammen?","opts":["9 €","10 €","11 €","8 €"],"ans":0},{"q":"Du kaufst ein Heft für 4 € und ein Radiergummi für 1 €. Wie viel bezahlst du zusammen?","opts":["5 €","6 €","7 €","4 €"],"ans":0},{"q":"Du kaufst ein Stift für 5 € und ein Buch für 4 €. Wie viel bezahlst du zusammen?","opts":["9 €","10 €","11 €","8 €"],"ans":0},{"q":"Du kaufst ein Lineal für 6 € und ein Apfel für 7 €. Wie viel bezahlst du zusammen?","opts":["13 €","14 €","15 €","12 €"],"ans":0},{"q":"Du kaufst ein Radiergummi für 7 € und ein Brötchen für 2 €. Wie viel bezahlst du zusammen?","opts":["9 €","10 €","11 €","8 €"],"ans":0},{"q":"Du kaufst ein Buch für 1 € und ein Saft für 5 €. Wie viel bezahlst du zusammen?","opts":["6 €","7 €","8 €","5 €"],"ans":0},{"q":"Du kaufst ein Apfel für 2 € und ein Ball für 8 €. Wie viel bezahlst du zusammen?","opts":["10 €","11 €","12 €","9 €"],"ans":0},{"q":"Du kaufst ein Brötchen für 3 € und ein Stickerbogen für 3 €. Wie viel bezahlst du zusammen?","opts":["6 €","7 €","8 €","5 €"],"ans":0},{"q":"Du kaufst ein Saft für 4 € und ein Heft für 6 €. Wie viel bezahlst du zusammen?","opts":["10 €","11 €","12 €","9 €"],"ans":0},{"q":"Du kaufst ein Ball für 5 € und ein Stift für 1 €. Wie viel bezahlst du zusammen?","opts":["6 €","7 €","8 €","5 €"],"ans":0},{"q":"Du kaufst ein Stickerbogen für 6 € und ein Lineal für 4 €. Wie viel bezahlst du zusammen?","opts":["10 €","11 €","12 €","9 €"],"ans":0},{"q":"Du kaufst ein Heft für 7 € und ein Radiergummi für 7 €. Wie viel bezahlst du zusammen?","opts":["14 €","15 €","16 €","13 €"],"ans":0},{"q":"Du kaufst ein Stift für 1 € und ein Buch für 2 €. Wie viel bezahlst du zusammen?","opts":["3 €","4 €","5 €","2 €"],"ans":0},{"q":"Du kaufst ein Lineal für 2 € und ein Apfel für 5 €. Wie viel bezahlst du zusammen?","opts":["7 €","8 €","9 €","6 €"],"ans":0},{"q":"Du kaufst ein Radiergummi für 3 € und ein Brötchen für 8 €. Wie viel bezahlst du zusammen?","opts":["11 €","12 €","13 €","10 €"],"ans":0},{"q":"Du kaufst ein Buch für 4 € und ein Saft für 3 €. Wie viel bezahlst du zusammen?","opts":["7 €","8 €","9 €","6 €"],"ans":0},{"q":"Du bezahlst 2 € für ein Apfel im Wert von 1 €. Wie viel Rückgeld bekommst du?","opts":["1 €","2 €","3 €","0 €"],"ans":0},{"q":"Du bezahlst 4 € für ein Brötchen im Wert von 2 €. Wie viel Rückgeld bekommst du?","opts":["2 €","3 €","4 €","1 €"],"ans":0},{"q":"Du bezahlst 6 € für ein Saft im Wert von 3 €. Wie viel Rückgeld bekommst du?","opts":["3 €","4 €","5 €","2 €"],"ans":0},{"q":"Du bezahlst 8 € für ein Ball im Wert von 4 €. Wie viel Rückgeld bekommst du?","opts":["4 €","5 €","6 €","3 €"],"ans":0},{"q":"Du bezahlst 10 € für ein Stickerbogen im Wert von 5 €. Wie viel Rückgeld bekommst du?","opts":["5 €","6 €","7 €","4 €"],"ans":0},{"q":"Du bezahlst 7 € für ein Heft im Wert von 6 €. Wie viel Rückgeld bekommst du?","opts":["1 €","2 €","3 €","0 €"],"ans":0},{"q":"Du bezahlst 9 € für ein Stift im Wert von 7 €. Wie viel Rückgeld bekommst du?","opts":["2 €","3 €","4 €","1 €"],"ans":0},{"q":"Du bezahlst 11 € für ein Lineal im Wert von 8 €. Wie viel Rückgeld bekommst du?","opts":["3 €","4 €","5 €","2 €"],"ans":0},{"q":"Du bezahlst 13 € für ein Radiergummi im Wert von 9 €. Wie viel Rückgeld bekommst du?","opts":["4 €","5 €","6 €","3 €"],"ans":0},{"q":"Du bezahlst 6 € für ein Buch im Wert von 1 €. Wie viel Rückgeld bekommst du?","opts":["5 €","6 €","7 €","4 €"],"ans":0},{"q":"Du bezahlst 3 € für ein Apfel im Wert von 2 €. Wie viel Rückgeld bekommst du?","opts":["1 €","2 €","3 €","0 €"],"ans":0},{"q":"Du bezahlst 5 € für ein Brötchen im Wert von 3 €. Wie viel Rückgeld bekommst du?","opts":["2 €","3 €","4 €","1 €"],"ans":0},{"q":"Du bezahlst 7 € für ein Saft im Wert von 4 €. Wie viel Rückgeld bekommst du?","opts":["3 €","4 €","5 €","2 €"],"ans":0},{"q":"Du bezahlst 9 € für ein Ball im Wert von 5 €. Wie viel Rückgeld bekommst du?","opts":["4 €","5 €","6 €","3 €"],"ans":0},{"q":"Du bezahlst 11 € für ein Stickerbogen im Wert von 6 €. Wie viel Rückgeld bekommst du?","opts":["5 €","6 €","7 €","4 €"],"ans":0},{"q":"Du bezahlst 8 € für ein Heft im Wert von 7 €. Wie viel Rückgeld bekommst du?","opts":["1 €","2 €","3 €","0 €"],"ans":0},{"q":"Du bezahlst 10 € für ein Stift im Wert von 8 €. Wie viel Rückgeld bekommst du?","opts":["2 €","3 €","4 €","1 €"],"ans":0},{"q":"Du bezahlst 12 € für ein Lineal im Wert von 9 €. Wie viel Rückgeld bekommst du?","opts":["3 €","4 €","5 €","2 €"],"ans":0},{"q":"Du bezahlst 5 € für ein Radiergummi im Wert von 1 €. Wie viel Rückgeld bekommst du?","opts":["4 €","5 €","6 €","3 €"],"ans":0},{"q":"Du bezahlst 7 € für ein Buch im Wert von 2 €. Wie viel Rückgeld bekommst du?","opts":["5 €","6 €","7 €","4 €"],"ans":0},{"q":"Du bezahlst 4 € für ein Apfel im Wert von 3 €. Wie viel Rückgeld bekommst du?","opts":["1 €","2 €","3 €","0 €"],"ans":0},{"q":"Du bezahlst 6 € für ein Brötchen im Wert von 4 €. Wie viel Rückgeld bekommst du?","opts":["2 €","3 €","4 €","1 €"],"ans":0},{"q":"Du bezahlst 8 € für ein Saft im Wert von 5 €. Wie viel Rückgeld bekommst du?","opts":["3 €","4 €","5 €","2 €"],"ans":0},{"q":"Du bezahlst 10 € für ein Ball im Wert von 6 €. Wie viel Rückgeld bekommst du?","opts":["4 €","5 €","6 €","3 €"],"ans":0},{"q":"Du bezahlst 12 € für ein Stickerbogen im Wert von 7 €. Wie viel Rückgeld bekommst du?","opts":["5 €","6 €","7 €","4 €"],"ans":0}];
+  let order=[], idx=0, score=0, locked=false;
+  const qText=document.getElementById('qText'), optsEl=document.getElementById('opts'), fb=document.getElementById('fb'), roundEl=document.getElementById('roundEl'), scoreEl=document.getElementById('scoreEl'), restartBtn=document.getElementById('restartBtn');
+
+  document.getElementById('skinSel').addEventListener('change', e => { document.body.setAttribute('data-skin', e.target.value); beep(520,0.06); });
+
+  function shuffle(items) {
+    for (let i=items.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [items[i],items[j]]=[items[j],items[i]]; }
+    return items;
+  }
+  function start() {
+    const roundCount=Math.max(1,Math.min(50,Number(window.__MAUSORBIT_GAME_SETUP__?.setting)||50)); order=shuffle([...QUESTIONS]).slice(0,roundCount); idx=0; score=0; locked=false;
+    restartBtn.style.display='none'; show();
+  }
+
+  const feedbackPicture = window.MausOrbitPictures?.slot(fb);
+  function show() {
+    window.MausOrbitPictures?.clear(feedbackPicture);
+    roundEl.textContent='Runde '+Math.min(idx+1,order.length)+'/'+order.length;
+    scoreEl.textContent='Punkte: '+score;
+    if (idx>=order.length) {
+      qText.textContent='🎉 Geschafft! '+score+' von '+(order.length*10)+' Punkten!';
+      optsEl.innerHTML=''; fb.textContent='Super gemacht!'; fb.className='fb ok';
+      restartBtn.style.display='inline-block'; beep(660,0.16,'triangle'); return;
+    }
+    const cur=order[idx];
+    qText.textContent=cur.q; fb.textContent=''; fb.className='fb'; optsEl.innerHTML='';
+    const choices=shuffle(cur.opts.map((label,index)=>({label,correct:index===cur.ans})));
+    window.MausOrbitTaskEngine.mountFlyingChoiceRunner(optsEl, choices, (choice, button) => {
+      const { correct } = choice;
+      if(locked) return;
+      if(correct) {
+        locked=true; score+=10; button.classList.add('ok'); fb.textContent='✅ Richtig! +10 Punkte'; fb.className='fb ok';
+        const pictureId = 'D02';
+        window.MausOrbitPictures?.put(feedbackPicture, pictureId, 'context');
+        beep(587,0.1,'triangle'); setTimeout(()=>beep(880,0.14,'triangle'),90);
+        setTimeout(()=>{ idx++; locked=false; show(); }, 750);
+      } else {
+        button.classList.add('err'); fb.textContent='❌ Leider falsch – versuche es noch einmal!'; fb.className='fb err';
+        beep(180,0.18,'sawtooth');
+      }
+    });
+  }
+  restartBtn.onclick=start;
+  start();
+})();
+</script>
+</body>
+</html>

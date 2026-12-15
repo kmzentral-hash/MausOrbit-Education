@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>English Galaxy – MausOrbit Education</title>
+<style>
+  :root {
+    --bg: #060916; --panel: rgba(16, 22, 44, 0.92); --cyan: #00f0ff;
+    --blue: #00a8ff; --violet: #9d4edd; --gold: #ffd166; --ok: #06d6a0; --err: #ff5c8a;
+    --text: #f4f7ff; --muted: #9aa8cc; --font: 'Segoe UI', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--font); }
+  #bgCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; }
+  #app { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; justify-content: space-between; padding: max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); pointer-events: none; }
+  .hidden { display: none !important; }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; pointer-events: auto; }
+  .box { background: var(--panel); border: 1px solid rgba(0,240,255,0.35); border-radius: 14px; padding: 8px 14px; backdrop-filter: blur(8px); }
+  .btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 12px; padding: 10px 16px; font-weight: 700; cursor: pointer; pointer-events: auto; }
+  .btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .btn-primary { background: linear-gradient(135deg, var(--blue), var(--violet)); border: none; }
+  .stage { pointer-events: auto; margin: auto; width: 100%; max-width: 640px; background: var(--panel); border: 1px solid rgba(0,240,255,0.35); border-radius: 22px; padding: 20px; text-align: center; }
+  .robot-box { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .opt-btn { padding: 14px; font-size: 1.1rem; border-radius: 14px; background: rgba(255,255,255,0.06); border: 1px solid rgba(0,240,255,0.3); color: #fff; font-weight: 700; cursor: pointer; }
+  .opt-btn.ok { background: rgba(6,214,160,0.25); border-color: var(--ok); }
+  .opt-btn.err { background: rgba(255,92,138,0.25); border-color: var(--err); }
+  .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(4,6,18,0.92); backdrop-filter: blur(8px); }
+  .panel { width: 100%; max-width: 720px; background: var(--panel); border: 1px solid rgba(0,240,255,0.35); border-radius: 22px; padding: 24px; max-height: 92vh; overflow-y: auto; }
+  .title { font-size: 2rem; font-weight: 900; text-align: center; background: linear-gradient(90deg, var(--cyan), #fff, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0; }
+  .card { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 12px; color: #fff; text-align: left; cursor: pointer; }
+  .card.selected { border-color: var(--cyan); background: rgba(0,240,255,0.16); }
+  .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+</style>
+</head>
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<div id="app" class="hidden">
+  <div class="bar">
+    <div class="box"><strong id="hudProg">1 / 50</strong> • <span style="color:var(--gold)" id="hudScore">0</span> Pkt</div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn" id="btnSpeak">🔊 Anhören</button>
+      <button class="btn" id="btnPause">⏸ Pause</button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="robot-box">
+      <div id="visualBox"></div>
+      <div id="promptText" style="font-size:1.2rem; font-weight:700; color:var(--gold);"></div>
+    </div>
+    <div class="options" id="optionsGrid"></div>
+  </div>
+
+  <div class="bar" style="justify-content:center;">
+    <span style="font-size:0.85rem; color:var(--muted);" id="feedbackMsg">Wähle das passende englische Wort!</span>
+  </div>
+</div>
+
+<div id="menuOverlay" class="overlay">
+  <div class="panel">
+    <h1 class="title">English Galaxy</h1>
+    <p style="text-align:center; color:var(--gold); margin:4px 0 8px;">MausOrbit Education • regulärer Englischunterricht in NRW: Klasse 3–4</p>
+    <p id="profileSummary" style="text-align:center;color:var(--muted);margin:0 0 14px;"></p>
+    <div class="grid" id="levelGrid"></div>
+    <div class="row"><span>Stummer Modus</span><input type="checkbox" id="optMute"></div>
+    <div class="row"><span>Reduzierte Bewegung</span><input type="checkbox" id="optReduced"></div>
+    <div style="display:flex; justify-content:center; gap:12px; margin-top:18px;">
+      <button class="btn btn-primary" id="btnStart">🚀 Mission starten</button>
+      <button class="btn" id="btnIntro">❓ Einführung</button>
+    </div>
+  </div>
+</div>
+
+<div id="introOverlay" class="overlay hidden">
+  <div class="panel" style="max-width:500px;">
+    <h2 class="title" style="font-size:1.6rem;">So geht's</h2>
+    <p style="margin:14px 0; line-height:1.5;">Unser Weltraumroboter zeigt dir ein Bild oder eine Farbe. Wähle das passende englische Wort aus! Wenn dein Gerät eine englische Stimme hat, kannst du dir das Wort auch anhören.</p>
+    <div style="text-align:center;"><button class="btn btn-primary" id="btnCloseIntro">Verstanden!</button></div>
+  </div>
+</div>
+
+<div id="pauseOverlay" class="overlay hidden">
+  <div class="panel" style="max-width:400px; text-align:center;">
+    <h2 class="title" style="font-size:1.8rem;">Pause</h2>
+    <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
+      <button class="btn btn-primary" id="btnResume">▶ Weiterspielen</button>
+      <button class="btn" id="btnRestart">🔄 Neu starten</button>
+      <button class="btn" id="btnMenu">🏠 Hauptmenü</button>
+    </div>
+  </div>
+</div>
+
+<div id="resultOverlay" class="overlay hidden">
+  <div class="panel" style="max-width:440px; text-align:center;">
+    <h2 class="title" style="font-size:1.9rem;">Well done! 🎉</h2>
+    <p id="resText" style="margin:12px 0; color:var(--gold);"></p>
+    <div style="display:flex; justify-content:center; gap:10px;">
+      <button class="btn btn-primary" id="btnAgain">🚀 Nochmal</button>
+      <button class="btn" id="btnResMenu">🏠 Menü</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const DATA = [
+    {
+      id: 1, grade: 1, optional: true, name: 'Optionale Sprachbegegnung: Farben & Tiere', desc: 'Frühe Übung, kein regulärer Englischunterricht in Klasse 1/2',
+      items: [
+        ['red', 'Rot', '#ff4d6d', 'color'], ['blue', 'Blau', '#00a8ff', 'color'], ['green', 'Grün', '#06d6a0', 'color'],
+        ['yellow', 'Gelb', '#ffd166', 'color'], ['purple', 'Lila', '#9d4edd', 'color'], ['orange', 'Orange', '#ff9e00', 'color'],
+        ['cat', 'Katze', '🐱', 'emoji'], ['dog', 'Hund', '🐶', 'emoji'], ['fish', 'Fisch', '🐟', 'emoji'],
+        ['bird', 'Vogel', '🐦', 'emoji'], ['apple', 'Apfel', '🍎', 'emoji'], ['sun', 'Sonne', '☀️', 'emoji'],
+        ['moon', 'Mond', '🌙', 'emoji'], ['star', 'Stern', '⭐', 'emoji'], ['tree', 'Baum', '🌳', 'emoji'],
+        ['house', 'Haus', '🏠', 'emoji'], ['book', 'Buch', '📘', 'emoji'], ['pen', 'Stift', '🖊️', 'emoji'],
+        ['ball', 'Ball', '⚽', 'emoji'], ['red', 'Rot', '#ff4d6d', 'color'], ['blue', 'Blau', '#00a8ff', 'color'],
+        ['green', 'Grün', '#06d6a0', 'color'], ['yellow', 'Gelb', '#ffd166', 'color'], ['black', 'Schwarz', '#111827', 'color'],
+        ['white', 'Weiß', '#f8fafc', 'color'], ['pink', 'Rosa', '#f472b6', 'color'], ['brown', 'Braun', '#92400e', 'color'],
+        ['horse', 'Pferd', '🐴', 'emoji'], ['cow', 'Kuh', '🐮', 'emoji'], ['duck', 'Ente', '🦆', 'emoji'],
+        ['rabbit', 'Kaninchen', '🐰', 'emoji'], ['frog', 'Frosch', '🐸', 'emoji'], ['bear', 'Bär', '🐻', 'emoji'],
+        ['cheese', 'Käse', '🧀', 'emoji'], ['cake', 'Kuchen', '🍰', 'emoji'], ['pear', 'Birne', '🍐', 'emoji'],
+        ['grapes', 'Trauben', '🍇', 'emoji'], ['carrot', 'Karotte', '🥕', 'emoji'], ['school', 'Schule', '🏫', 'emoji'],
+        ['door', 'Tür', '🚪', 'emoji'], ['window', 'Fenster', '🪟', 'emoji'], ['table', 'Tisch', '🪑', 'emoji'],
+        ['mother', 'Mutter', '👩', 'emoji'], ['father', 'Vater', '👨', 'emoji'], ['sister', 'Schwester', '👧', 'emoji'],
+        ['brother', 'Bruder', '👦', 'emoji'], ['morning', 'Morgen', '🌅', 'emoji'], ['evening', 'Abend', '🌆', 'emoji'],
+        ['grey', 'Grau', '#6b7280', 'color'], ['gold', 'Gold', '#fbbf24', 'color'], ['silver', 'Silber', '#cbd5e1', 'color'], ['turtle', 'Schildkröte', '🐢', 'emoji'],
+        ['robot', 'Roboter', '🤖', 'emoji'], ['boat', 'Boot', '⛵', 'emoji']
+      ]
+    },
+    {
+      id: 3, grade: 3, name: 'Klasse 3: Zahlen, Familie, Schule', desc: 'Wortschatzpool für Klasse 3 (interne Lernstufe)',
+      items: [
+        ['one', '1', '1️⃣', 'emoji'], ['two', '2', '2️⃣', 'emoji'], ['three', '3', '3️⃣', 'emoji'],
+        ['four', '4', '4️⃣', 'emoji'], ['five', '5', '5️⃣', 'emoji'], ['six', '6', '6️⃣', 'emoji'],
+        ['seven', '7', '7️⃣', 'emoji'], ['eight', '8', '8️⃣', 'emoji'], ['nine', '9', '9️⃣', 'emoji'],
+        ['ten', '10', '🔟', 'emoji'], ['book', 'Buch', '📘', 'emoji'], ['pen', 'Stift', '🖊️', 'emoji'],
+        ['school', 'Schule', '🏫', 'emoji'], ['mother', 'Mutter', '👩', 'emoji'], ['father', 'Vater', '👨', 'emoji'],
+        ['sister', 'Schwester', '👧', 'emoji'], ['brother', 'Bruder', '👦', 'emoji'], ['house', 'Haus', '🏠', 'emoji'],
+        ['bag', 'Tasche', '🎒', 'emoji'], ['bus', 'Bus', '🚌', 'emoji'], ['clock', 'Uhr', '🕒', 'emoji'],
+        ['chair', 'Stuhl', '🪑', 'emoji'], ['car', 'Auto', '🚗', 'emoji'], ['ball', 'Ball', '⚽', 'emoji'], ['hat', 'Hut', '🎩', 'emoji'],
+        ['speak', 'sprechen', '🗣️', 'emoji'], ['read', 'lesen', '📖', 'emoji'], ['write', 'schreiben', '✍️', 'emoji'],
+        ['play', 'spielen', '🎲', 'emoji'], ['walk', 'gehen', '🚶', 'emoji'], ['run', 'laufen', '🏃', 'emoji'],
+        ['eat', 'essen', '🍽️', 'emoji'], ['drink', 'trinken', '🥤', 'emoji'], ['open', 'öffnen', '🔓', 'emoji'],
+        ['close', 'schließen', '🔒', 'emoji'], ['hot', 'heiß', '🔥', 'emoji'], ['cold', 'kalt', '🧊', 'emoji'],
+        ['clean', 'sauber', '🧼', 'emoji'], ['new', 'neu', '✨', 'emoji'], ['old', 'alt', '🕰️', 'emoji'],
+        ['left', 'links', '⬅️', 'emoji'], ['right', 'rechts', '➡️', 'emoji'], ['up', 'oben', '⬆️', 'emoji'],
+        ['down', 'unten', '⬇️', 'emoji'], ['today', 'heute', '📅', 'emoji'], ['tomorrow', 'morgen', '🌄', 'emoji'],
+        ['Monday', 'Montag', '📆', 'emoji'], ['Friday', 'Freitag', '📅', 'emoji'], ['spring', 'Frühling', '🌷', 'emoji'],
+        ['summer', 'Sommer', '☀️', 'emoji'], ['autumn', 'Herbst', '🍂', 'emoji'], ['winter', 'Winter', '⛄', 'emoji'],
+        ['cloud', 'Wolke', '☁️', 'emoji'], ['river', 'Fluss', '🏞️', 'emoji'], ['mountain', 'Berg', '⛰️', 'emoji'],
+        ['garden', 'Garten', '🌻', 'emoji'], ['shop', 'Geschäft', '🏪', 'emoji'], ['park', 'Park', '🌳', 'emoji']
+      ]
+    },
+    {
+      id: 4, grade: 4, name: 'Klasse 4: Alltag & Wendungen', desc: 'Wortschatzpool für Klasse 4 (interne Lernstufe)',
+      items: [
+        ['water', 'Wasser', '💧', 'emoji'], ['bread', 'Brot', '🍞', 'emoji'], ['milk', 'Milch', '🥛', 'emoji'],
+        ['rain', 'Regen', '🌧️', 'emoji'], ['snow', 'Schnee', '❄️', 'emoji'], ['wind', 'Wind', '💨', 'emoji'],
+        ['happy', 'glücklich', '😊', 'emoji'], ['sad', 'traurig', '😢', 'emoji'], ['fast', 'schnell', '⚡', 'emoji'],
+        ['slow', 'langsam', '🐢', 'emoji'], ['big', 'groß', '🐘', 'emoji'], ['small', 'klein', '🐭', 'emoji'],
+        ['good morning', 'Guten Morgen', '🌅', 'emoji'], ['thank you', 'Danke', '🙏', 'emoji'], ['please', 'Bitte', '🤝', 'emoji'],
+        ['friend', 'Freund/in', '🧑‍🤝‍🧑', 'emoji'], ['music', 'Musik', '🎵', 'emoji'], ['game', 'Spiel', '🎮', 'emoji'],
+        ['bike', 'Fahrrad', '🚲', 'emoji'], ['train', 'Zug', '🚆', 'emoji'], ['plane', 'Flugzeug', '✈️', 'emoji'],
+        ['flower', 'Blume', '🌸', 'emoji'], ['heart', 'Herz', '❤️', 'emoji'], ['world', 'Welt', '🌍', 'emoji'], ['night', 'Nacht', '🌃', 'emoji']
+      ]
+    }
+  ];
+
+  let learnerProfile=window.__MAUSORBIT_LEARNER_PROFILE__||{grade:3,age:8};
+  let learnerGrade=Math.min(4,Math.max(1,Number(learnerProfile.grade)||3));
+  let curLevel = DATA.find(level=>level.grade===learnerGrade)||DATA[0], round = [], idx = 0, score = 0, mute = false, reduced = false;
+  const enVoiceAvailable = ('speechSynthesis' in window) && window.speechSynthesis.getVoices().some(v => v.localService && /^en\b/i.test(v.lang));
+  if (!enVoiceAvailable) document.getElementById('btnSpeak').title = 'Keine englische Systemstimme erkannt – visueller Modus aktiv';
+
+  function speakEn(txt) {
+    if (mute || !('speechSynthesis' in window)) return;
+    try {
+      const voice = window.speechSynthesis.getVoices().find(v => v.localService && /^en\b/i.test(v.lang));
+      if (!voice) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(txt);
+      u.lang = voice.lang; u.voice = voice; u.rate = 0.9;
+      window.speechSynthesis.speak(u);
+    } catch {}
+  }
+
+  // Background stars
+  const canvas = document.getElementById('bgCanvas'), ctx = canvas.getContext('2d');
+  const environmentImage = new Image();
+  const reduceEnvironmentMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const applyEnvironment = skin => {
+    if (skin?.image && environmentImage.src !== skin.image) environmentImage.src = skin.image;
+  };
+  applyEnvironment(window.__MAUSORBIT_GAME_SKIN__);
+  window.addEventListener('mausorbit-skin-change', event => applyEnvironment(event.detail));
+  const stars = Array.from({ length: 100 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2 }));
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+  function loop() {
+    if (environmentImage.complete && environmentImage.naturalWidth) {
+      const scale = Math.max(canvas.width / environmentImage.naturalWidth, canvas.height / environmentImage.naturalHeight);
+      const still = reduced || reduceEnvironmentMotion?.matches;
+      const zoom = still ? 1.02 : 1.025;
+      ctx.save();
+      ctx.translate(canvas.width * 0.5, canvas.height * 0.5);
+      if (!still) ctx.rotate(Math.sin(performance.now() * 0.000075) * 0.002);
+      ctx.scale(scale * zoom, scale * zoom);
+      ctx.drawImage(environmentImage, -environmentImage.naturalWidth * 0.5, -environmentImage.naturalHeight * 0.5);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(2,7,23,0.2)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    } else {
+      ctx.fillStyle = '#060916'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.65)';
+    for (const s of stars) {
+      if (!reduced) { s.y += 0.0005; if (s.y > 1) s.y = 0; }
+      ctx.beginPath(); ctx.arc(s.x * canvas.width, s.y * canvas.height, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  const levelGrid = document.getElementById('levelGrid');
+  function renderLevels() {
+    levelGrid.innerHTML='';
+    const available=DATA.filter(level=>level.optional||level.grade<=learnerGrade);
+    if(!available.includes(curLevel)) curLevel=available.find(level=>level.grade===learnerGrade)||available[0];
+    available.forEach((lv) => {
+    const b = document.createElement('button');
+    b.className = 'card' + (lv===curLevel ? ' selected' : '');
+    b.innerHTML = `<strong>${lv.name}</strong><div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">${lv.desc}</div>`;
+    b.onclick = () => {
+      curLevel = lv;
+      levelGrid.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
+      b.classList.add('selected');
+    };
+    levelGrid.appendChild(b);
+    });
+  }
+  renderLevels();
+  document.getElementById('profileSummary')?.replaceChildren(document.createTextNode(`Dein Profil: Klasse ${learnerGrade}. Die passende Lernstufe ist vorausgewählt und kann geändert werden.`));
+  window.addEventListener('message',event=>{
+    if(event.source!==window.parent||event.data?.type!=='mausorbit-learner-profile-change')return;
+    learnerProfile=event.data.profile||learnerProfile;learnerGrade=Math.min(4,Math.max(1,Number(learnerProfile.grade)||1));
+    curLevel=DATA.find(level=>level.grade===learnerGrade)||DATA[0];renderLevels();
+    document.getElementById('profileSummary').textContent=`Dein Profil: Klasse ${learnerGrade}. Die passende Lernstufe ist vorausgewählt und kann geändert werden.`;
+  });
+
+  const englishPictures = Object.freeze({
+    apple:'V-A', ball:'V-B', bicycle:'V-F', bike:'V-F', house:'V-H', cat:'V-K',
+    lamp:'V-L', moon:'V-M', penguin:'V-P', sun:'V-S', table:'V-T', clock:'V-U',
+    bird:'V-V', train:'V-Z', star:'V-STERN', tree:'V-BAUM', earth:'V-ERDE',
+    book:'V-BUCH', butterfly:'V-SCHMETTERLING', frog:'V-FROSCH', rocket:'V-R'
+  });
+  function loadQ() {
+    const item = round[idx];
+    document.getElementById('hudProg').textContent = `${idx + 1} / ${round.length}`;
+    document.getElementById('hudScore').textContent = score;
+    const vbox = document.getElementById('visualBox');
+    if (item[3] === 'color') {
+      vbox.innerHTML = `<div style="width:80px;height:80px;border-radius:18px;background:${item[2]};border:3px solid #fff;"></div>`;
+    } else {
+      vbox.innerHTML = `<div style="font-size:3.5rem;">${item[2]}</div>`;
+    }
+    if (item[3] !== 'color') window.MausOrbitPictures?.put(vbox, englishPictures[item[0].toLowerCase()]);
+    document.getElementById('promptText').textContent = item[1];
+    document.getElementById('feedbackMsg').textContent = 'Wähle das passende englische Wort!';
+
+    const opts = [item[0]];
+    while (opts.length < 4) {
+      const r = curLevel.items[Math.floor(Math.random() * curLevel.items.length)][0];
+      if (!opts.includes(r)) opts.push(r);
+    }
+    for(let i=opts.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]];}
+
+    const grid = document.getElementById('optionsGrid');
+    const ids = opts.map(label => englishPictures[label.toLowerCase()]);
+    const usePictures = ids.every(Boolean) && new Set(ids).size === opts.length;
+    window.MausOrbitTaskEngine.mountFlyingChoiceRunner(
+      grid,
+      opts.map((label, index) => ({ label, correct: label === item[0], assetId: usePictures ? ids[index] : null })),
+      ({ label, correct }, button) => {
+        if (correct) {
+          button.classList.add('ok');
+          score += 100;
+          speakEn(label);
+          setTimeout(() => {
+            idx++;
+            if (idx >= round.length) {
+              document.getElementById('app').classList.add('hidden');
+              document.getElementById('resText').textContent = `Du hast ${score} Punkte erreicht!`;
+              document.getElementById('resultOverlay').classList.remove('hidden');
+            } else loadQ();
+          }, 550);
+        } else {
+          button.classList.add('err');
+          document.getElementById('feedbackMsg').textContent = 'Versuch es nochmal!';
+        }
+      },
+    );
+  }
+
+  function start() {
+    mute = document.getElementById('optMute').checked;
+    reduced = document.getElementById('optReduced').checked;
+    const pool = DATA.filter(level => level.optional || level.grade <= curLevel.grade).flatMap(level => level.items);
+    round = [...pool];
+    for(let i=round.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[round[i],round[j]]=[round[j],round[i]];}
+    const unique = new Map(round.map(item => [item[0].toLocaleLowerCase('en'), item]));
+    const requestedRounds=Math.max(1,Math.min(50,Number(window.__MAUSORBIT_GAME_SETUP__?.setting)||50)); round=[...unique.values()].slice(0,requestedRounds);
+    document.body.dataset.roundWords=JSON.stringify(round.map(item=>item[0]));
+    document.body.dataset.roundWords=JSON.stringify(round.map(item=>item[0]));
+    idx = 0; score = 0;
+    document.getElementById('menuOverlay').classList.add('hidden');
+    document.getElementById('resultOverlay').classList.add('hidden');
+    document.getElementById('pauseOverlay').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    loadQ();
+  }
+
+  document.getElementById('btnStart').onclick = start;
+  document.getElementById('btnAgain').onclick = start;
+  document.getElementById('btnRestart').onclick = start;
+  document.getElementById('btnSpeak').onclick = () => speakEn(round[idx][0]);
+  document.getElementById('btnIntro').onclick = () => document.getElementById('introOverlay').classList.remove('hidden');
+  document.getElementById('btnCloseIntro').onclick = () => document.getElementById('introOverlay').classList.add('hidden');
+  document.getElementById('btnPause').onclick = () => document.getElementById('pauseOverlay').classList.remove('hidden');
+  document.getElementById('btnResume').onclick = () => document.getElementById('pauseOverlay').classList.add('hidden');
+  document.getElementById('btnMenu').onclick = () => { document.getElementById('pauseOverlay').classList.add('hidden'); document.getElementById('app').classList.add('hidden'); document.getElementById('menuOverlay').classList.remove('hidden'); };
+  document.getElementById('btnResMenu').onclick = () => { document.getElementById('resultOverlay').classList.add('hidden'); document.getElementById('menuOverlay').classList.remove('hidden'); };
+})();
+</script>
+</body>
+</html>

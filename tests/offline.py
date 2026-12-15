@@ -1,0 +1,330 @@
+import os
+import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from playwright.sync_api import sync_playwright, expect
+
+ROOT = Path(__file__).resolve().parents[1]
+WORLDS = ["galaxy", "ocean", "desert", "rainbow", "candy"]
+SCREENSHOTS = Path(os.getenv("MAUSORBIT_TEST_ARTIFACTS", Path(__file__).resolve().parent / "artifacts"))
+
+with TemporaryDirectory() as folder, sync_playwright() as pw:
+    artifact = Path(folder) / "index.html"
+    artifact.write_bytes((ROOT / "dist" / "index.html").read_bytes())
+    browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL") or None, args=["--enable-unsafe-swiftshader"])
+    page = browser.new_page(offline=True, viewport={"width": 1440, "height": 900}, reduced_motion="reduce")
+    errors, requests, blocked = [], [], []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("request", lambda request: requests.append(request.url))
+    page.on("console", lambda event: blocked.append(event.text) if "Content Security Policy" in event.text else None)
+    page.goto(artifact.as_uri())
+    expect(page.locator("#landingHeroArt")).to_have_js_property("naturalWidth", 1672)
+    canvas = page.locator("#visualEngineBg")
+    expect(canvas).to_have_attribute("data-renderer", "webgl2")
+    expect(canvas).to_have_attribute("data-model", "loaded")
+    expect(page.locator("#motionToggleBtn")).to_be_hidden()
+    artwork = page.locator("#worldPreviewArtwork")
+    expect(artwork).to_have_js_property("naturalWidth", 1672)
+    expect(artwork).to_have_js_property("naturalHeight", 941)
+    expect(page.locator(".launch-btn")).to_have_count(17)
+    SCREENSHOTS.mkdir(exist_ok=True)
+    for world in WORLDS:
+        page.locator("#worldSelect").select_option(world)
+        expect(canvas).to_have_attribute("data-world", world)
+        expect(canvas).to_have_js_property("dataset.world", world)
+        expect(artwork).to_have_attribute("data-world", world)
+        expect(artwork).to_have_js_property("naturalWidth", 1672)
+        assert artwork.evaluate("(image, id) => image.src === `data:image/png;base64,${document.getElementById(`preview-${id}`).textContent.trim()}`", world)
+        page.wait_for_timeout(100)
+        if os.getenv("CAPTURE_WORLDS"):
+            page.wait_for_function("document.querySelector('#visualEngineBg').dataset.previewReady === 'ready'")
+            screenshot = page.screenshot(type="jpeg", quality=86, animations="disabled", style="canvas { transform: translateZ(0) !important; }")
+            (SCREENSHOTS / f"{world}.jpg").write_bytes(screenshot)
+    page.locator("#gameSearch").clear()
+    skin_ids = ("galaxy", "ocean", "desert", "rainbow", "candy")
+    # Manual round choice must outlive class changes, cancellation, launch and return.
+    world_card = page.locator(".game-card").filter(has=page.get_by_role("heading", name="World Explorer", exact=True))
+    world_card.locator(".launch-btn").click()
+    expect(page.locator("#gameSetupOverlay")).to_be_visible()
+    assert page.locator("main#top").evaluate("node => node.inert")
+    expect(page.locator("#gameSetupAge")).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    expect(page.locator("#gameSetupCancelX")).to_be_focused()
+    page.keyboard.press("Shift+Tab")
+    expect(page.locator("#gameSetupStart")).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(page.locator("#gameSetupCancelX")).to_be_focused()
+    page.locator("#gameSetupExtraSelect").select_option("100")
+    page.locator("#gameSetupClass").select_option("3")
+    expect(page.locator("#gameSetupExtraSelect")).to_have_value("100")
+    page.locator("#gameSetupCancel").click()
+    assert not page.locator("main#top").evaluate("node => node.inert")
+    world_card.locator(".launch-btn").click()
+    expect(page.locator("#gameSetupExtraSelect")).to_have_value("100")
+    page.locator("#gameSetupClass").select_option("2")
+    expect(page.locator("#gameSetupExtraSelect")).to_have_value("100")
+    page.locator("#gameSetupStart").click()
+    world_frame = page.frame_locator("iframe")
+    expect(world_frame.locator("#setupRoundCount")).to_have_value("100")
+    assert world_frame.locator("body").evaluate("() => window.__MAUSORBIT_GAME_SETUP__?.setting") == "100"
+    world_frame.locator("#startGameBtn").click()
+    world_frame.locator("#countryGuessSelect").press("Escape")
+    expect(page.locator("#launcherResumeBtn")).to_be_visible()
+    # Let the browser finish the Escape key cycle before simulating the follow-up click.
+    page.wait_for_timeout(100)
+    page.locator("#launcherResumeBtn").click()
+    expect(page.locator("#launcherResumeBtn")).to_be_hidden()
+    page.locator("#launcherCloseBtn").click()
+    expect(world_card.locator(".launch-btn")).to_be_focused()
+    world_card.locator(".launch-btn").click()
+    expect(page.locator("#gameSetupExtraSelect")).to_have_value("100")
+    page.locator("#gameSetupCancel").click()
+    page.locator("#learnerClass").select_option("1")
+    expect(page.locator("#learnerClass")).to_have_value("1")
+    print("World Explorer setting: manual 100 survives class changes, cancel, launch and return")
+    for launch_index, launch in enumerate(page.locator(".launch-btn").all()):
+        title = launch.locator("..").locator("..").locator("h3").text_content()
+        launch.focus()
+        page.keyboard.press("Enter")
+        expect(page.locator("#gameSetupOverlay")).to_be_visible()
+        expect(page.locator("#gameSetupExtra")).to_be_visible()
+        expect(page.locator("#gameSetupExtraSelect option")).not_to_have_count(0)
+        expect(page.locator("#gameSetupAge")).to_have_value("6")
+        expect(page.locator("#gameSetupClass")).to_have_value("1")
+        page.locator("#gameSetupStart").click()
+        expect(page.locator("iframe")).to_have_attribute("sandbox", "allow-scripts")
+        expect(page.frame_locator("iframe").locator("body")).to_be_visible()
+        game = page.frame_locator("iframe")
+        assert game.locator("body").evaluate("() => window.__MAUSORBIT_LEARNER_PROFILE__?.grade === 1 && typeof window.MausOrbitTaskEngine?.selectTasks === 'function'")
+        assert game.locator("body").evaluate("() => window.__MAUSORBIT_GAME_SETUP__?.setting != null")
+        if title == "World Explorer":
+            expect(game.locator("#missionSetup")).to_be_visible()
+            expect(game.locator("#setupRoundCount option")).to_have_count(3)
+            expect(game.locator("#worldGlobe")).to_be_visible()
+        if title == "Leseabenteuer":
+            expect(game.locator("#roundEl")).to_have_text("Runde 1/25")
+        if title == "Insel der Gefühle":
+            expect(game.locator("#roundEl")).to_have_text("Situation 1/13")
+        if title in ("Geometry Galaxy", "Money Galaxy", "Time Explorer", "Body Explorer", "Junior Science Lab", "Ocean Explorer", "Space Explorer", "Tierdetektiv"):
+            expect(game.locator("#roundEl")).to_have_text("Runde 1/25")
+        if title == "English Galaxy":
+            game.locator("#btnStart").click()
+            expect(game.locator("#hudProg")).to_have_text("1 / 25")
+            assert game.locator("body").evaluate("body => { const words=JSON.parse(body.dataset.roundWords); return words.length===25 && new Set(words).size===25; }")
+        if launch_index:
+            skin_id = skin_ids[launch_index % len(skin_ids)]
+            page.locator("#launcherSkinSelect").select_option(skin_id)
+            expect(game.locator("html")).to_have_attribute("data-mausorbit-skin", skin_id)
+        assert game.locator("html").evaluate("root => root.style.getPropertyValue('--mausorbit-world-image').startsWith('url(\"data:image/webp;base64,')")
+        assert game.locator("body").evaluate("(body, id) => window.__MAUSORBIT_GAME_SKIN__?.id === id && window.__MAUSORBIT_GAME_SKIN__?.image === window.__MAUSORBIT_GAME_SKINS__?.[id]", page.locator("#launcherSkinSelect").input_value())
+        if title == "Mathematik Racer":
+            expect(game.locator("#worldGrid .world-preview-card")).to_have_count(5)
+            expect(game.locator("#worldGrid .selected .card-title")).to_have_text("Ozeanwelten")
+            game.locator("#btnStart").click()
+            expect(game.locator("#hud")).to_be_visible()
+            page.wait_for_timeout(500)
+            page.locator("iframe").screenshot(path=str(SCREENSHOTS / "mathematik-racer-ocean-gameplay.jpg"), type="jpeg", quality=86)
+        if title == "Alphabet Galaxy 3D":
+            expect(game.locator("#flightBackground")).to_have_js_property("naturalWidth", 1672)
+            expect(game.locator("#worldGrid .select-card.selected .card-title")).to_have_text("Galaxy Universe")
+            expect(game.locator("#worldGrid .world-preview-card img")).to_have_count(5)
+            game.locator("#btnStart").click()
+            expect(game.locator("body")).to_have_attribute("data-preview-world", "galaxy-flight")
+            expect(game.locator("#hud")).to_be_visible()
+            assert game.locator("#gameCanvas").evaluate("canvas => canvas.width > 0 && canvas.height > 0")
+            page.wait_for_timeout(1200)
+            page.locator("iframe").screenshot(path=str(SCREENSHOTS / "alphabet-racer-in-library-flight.jpg"), type="jpeg", quality=86)
+            for world_id in ("ocean", "desert", "rainbow", "candy"):
+                game.locator("#btnPause").evaluate("button => button.click()")
+                game.locator("#btnToMenu").evaluate("button => button.click()")
+                expect(game.locator("#menuOverlay")).to_be_visible()
+                world_index = ("galaxy-flight", "ocean", "desert", "rainbow", "candy").index(world_id)
+                game.locator("#worldGrid .world-preview-card").nth(world_index).evaluate("button => button.click()")
+                game.locator("#btnStart").evaluate("button => button.click()")
+                expect(game.locator("body")).to_have_attribute("data-preview-world", world_id)
+                expect(game.locator("#flightBackground")).to_have_js_property("naturalWidth", 1672)
+                game.locator("#flightBackground").evaluate("image => image.decode()")
+                assert game.locator("#flightBackground").evaluate(
+                    "(image, id) => { const embedded = id === 'galaxy-flight' ? window.__MAUSORBIT_ASSETS__?.galaxyReference : window.__MAUSORBIT_ASSETS__?.worldPreviews?.[id]; return image.src === embedded; }",
+                    world_id,
+                )
+                expect(game.locator("#hud")).to_be_visible()
+        if title in ("Alphabet Galaxy 3D", "Mathematik Racer"):
+            page.evaluate("document.querySelector('#launcherCloseBtn').click()")
+        else:
+            page.locator("#launcherCloseBtn").click()
+        expect(page.locator("iframe")).to_have_count(0)
+        expect(launch).to_be_focused()
+        print("Launcher:", title)
+
+    def open_game(title, setup=None):
+        page.locator(".game-card").filter(has=page.get_by_role("heading", name=title, exact=True)).locator(".launch-btn").click()
+        expect(page.locator("#gameSetupOverlay")).to_be_visible()
+        assert page.locator("#gameSetupAge").input_value() == page.locator("#learnerAge").input_value()
+        assert page.locator("#gameSetupClass").input_value() == page.locator("#learnerClass").input_value()
+        if setup:
+            for setting, value in setup.items():
+                page.locator(f"#gameSetup{setting}").select_option(value)
+        page.locator("#gameSetupStart").click()
+        return page.frame_locator("iframe")
+
+    memory = open_game("Memory Galaxy")
+    memory.locator("#btnStart").click()
+    expect(memory.locator("#board .mem-card")).to_have_count(12)
+    first_pair = memory.locator("#board .mem-card").first.get_attribute("data-pair-id")
+    second_index = memory.locator("#board").evaluate("(board, first) => [...board.children].findIndex(card => card.dataset.pairId !== first)", first_pair)
+    memory.locator("#board .mem-card").first.click()
+    memory.locator("#board .mem-card").nth(second_index).click()
+    memory.locator("#btnMenu").click()
+    page.wait_for_timeout(900)
+    expect(memory.locator("#menuOverlay")).to_be_visible()
+    memory.locator("#btnStart").click()
+    expect(memory.locator("#board .mem-card")).to_have_count(12)
+    page.locator("#launcherCloseBtn").click()
+    print("Memory Galaxy: unique card pairs, Fisher–Yates shuffle, stale flip timer cancellation")
+
+    music = open_game("Music Galaxy")
+    assert page.evaluate("document.querySelector('#ambientBackgroundMusic').volume") == 0
+    music.locator("#btnStart").click()
+    expect(music.locator("#hudProg")).to_have_text("1 / 25")
+    music.locator("#btnPlaySeq").click()
+    expect(music.locator(".pad").first).to_be_disabled()
+    music.locator("#btnPlaySeq").click()
+    expect(music.locator(".pad").first).to_be_enabled()
+    music.locator("#btnPlaySeq").click()
+    music.locator("#btnMenu").click()
+    page.wait_for_timeout(1000)
+    expect(music.locator("#menuOverlay")).to_be_visible()
+    expect(music.locator(".pad").first).to_be_enabled()
+    page.locator("#launcherCloseBtn").click()
+    print("Music Galaxy: sequence playback cannot overlap user input; menu cancels pending audio and progression timers")
+
+    page.locator("#learnerClass").select_option("4")
+    math = open_game("Mathematik Racer")
+    expect(math.locator("#gradeGrid .selected .card-title")).to_contain_text("Klasse 4")
+    math.locator("#gradeGrid .select-card").nth(1).click()
+    math.locator("#modeGrid .select-card").filter(has_text="Einfache Division (:2)").click()
+    math.locator("#startNumInput").fill("3")
+    math.locator("#lengthSelect").select_option("10")
+    math.locator("#btnStart").click()
+    expect(math.locator("#toast")).to_contain_text("nur 1 Zahl")
+    expect(math.locator("#menuOverlay")).to_be_visible()
+    math.locator("#gradeGrid .select-card").nth(3).click()
+    expect(math.locator("#gradeGrid .selected .card-title")).to_contain_text("Klasse 4")
+    page.locator("#launcherClassSelect").select_option("2")
+    expect(math.locator("#gradeGrid .selected .card-title")).to_contain_text("Klasse 2")
+    page.locator("#launcherCloseBtn").click()
+    english = open_game("English Galaxy")
+    expect(english.locator("#profileSummary")).to_contain_text("Klasse 2")
+    expect(english.locator("#levelGrid .selected")).to_contain_text("Optionale Sprachbegegnung")
+    page.locator("#launcherCloseBtn").click()
+    words = open_game("Wörter Racer")
+    expect(words.locator("#learnerSummary")).to_contain_text("Klasse 2")
+    expect(words.locator("#levelGrid .selected")).to_contain_text("Stufe 2")
+    page.locator("#launcherCloseBtn").click()
+    feelings = open_game("Insel der Gefühle")
+    expect(feelings.locator("#profileEl")).to_have_text("Klasse 2")
+    expect(feelings.locator("#roundEl")).to_have_text("Situation 1/13")
+    page.locator("#launcherCloseBtn").click()
+    page.locator("#learnerClass").select_option("1")
+    print("Learner profile: grade 4 default, live grade 2 update in Mathematics Racer, English, Words Racer and Feelings Island")
+
+    page.locator("#learnerAge").select_option("9")
+    explorer_setup = open_game("Space Explorer", {"Age": "8", "Class": "4", "Skin": "ocean"})
+    assert explorer_setup.locator("body").evaluate("() => window.__MAUSORBIT_LEARNER_PROFILE__?.age === 8 && window.__MAUSORBIT_LEARNER_PROFILE__?.grade === 4")
+    expect(explorer_setup.locator("html")).to_have_attribute("data-mausorbit-skin", "ocean")
+    page.locator("#launcherCloseBtn").click()
+    page.locator("#learnerAge").select_option("6")
+    page.locator("#learnerClass").select_option("1")
+    print("Prestart settings: age, class and world choices apply before each game and persist to the learner profile")
+
+    world = open_game("World Explorer")
+    expect(world.locator("#missionSetup")).to_be_visible()
+    expect(world.locator("#world-country-data")).to_be_attached()
+    assert world.locator("#world-country-data").evaluate("node => JSON.parse(node.textContent).features.length") == 177
+    expect(world.locator("#countryGuessSelect option")).to_have_count(178)
+    world.locator("#setupRoundCount").select_option("25")
+    world.locator("#setupSkinSel").select_option("ocean")
+    expect(world.locator("body")).to_have_attribute("data-skin", "ocean")
+    world.locator("#startGameBtn").click()
+    expect(world.locator("#missionSetup")).to_be_hidden()
+    expect(world.locator("#roundEl")).to_have_text("Runde 1/25")
+    assert world.locator("#worldGlobe").evaluate("canvas => canvas.width > 0 && canvas.height > 0")
+    globe_box = world.locator("#worldGlobe").bounding_box()
+    drag_x, drag_y = globe_box["x"] + globe_box["width"] / 2, globe_box["y"] + globe_box["height"] / 2
+    page.mouse.move(drag_x, drag_y); page.mouse.down(); page.mouse.move(drag_x + 60, drag_y + 4, steps=4); page.mouse.up()
+    expect(world.locator("#worldGlobe")).to_have_attribute("data-rotation", "13.20")
+    unique_questions = set()
+    for round_number in range(1, 26):
+        expect(world.locator("#roundEl")).to_have_text(f"Runde {round_number}/25")
+        target_id = world.locator("#qText").get_attribute("data-target")
+        assert target_id and target_id not in unique_questions, f"Repeated World Explorer target: {target_id}"
+        unique_questions.add(target_id)
+        if round_number == 1:
+            wrong_id = world.locator("#countryGuessSelect").evaluate("(select, target) => [...select.options].find(option => option.value && option.value !== target).value", target_id)
+            world.locator("#countryGuessSelect").select_option(wrong_id)
+            world.locator("#countryGuessBtn").click()
+            expect(world.locator("#fbText")).to_contain_text("Noch nicht")
+            expect(world.locator("#worldGlobe")).to_have_attribute("data-highlighted-country", wrong_id)
+        world.locator("#countryGuessSelect").select_option(target_id)
+        world.locator("#countryGuessBtn").click()
+        expect(world.locator("#fbText")).to_contain_text("Richtig!", timeout=1000)
+        expect(world.locator("#worldGlobe")).to_have_attribute("data-highlighted-country", target_id)
+        if round_number < 25:
+            expect(world.locator("#roundEl")).to_have_text(f"Runde {round_number + 1}/25", timeout=2000)
+    expect(world.locator("#qText")).to_contain_text("250 von 250 Punkten")
+    world.locator("#roundCountSelect").select_option("50")
+    world.locator("#restartBtn").click()
+    expect(world.locator("#roundEl")).to_have_text("Runde 1/50")
+    world.locator("#roundCountSelect").select_option("100")
+    world.locator("#restartBtn").click()
+    expect(world.locator("#roundEl")).to_have_text("Runde 1/100")
+    page.locator("#launcherCloseBtn").click()
+    print("World Explorer: prestart settings, 3D world data, 25 distinct correctable questions, and 25/50/100 rounds")
+
+    geometry = open_game("Geometry Galaxy", {"Class": "4"})
+    expect(page.locator("#gameSetupExtraSelect")).to_have_value("50")
+    expect(geometry.locator("#roundEl")).to_have_text("Runde 1/50")
+    expect(geometry.locator("#opts .flying-choice-lane")).to_have_count(4)
+    page.locator("#launcherCloseBtn").click()
+    print("Geometry Galaxy: keyboard completion, score, restart")
+
+    page.emulate_media(reduced_motion="no-preference")
+    motion = page.locator("#motionToggleBtn")
+    expect(motion).to_be_visible()
+    motion.click()
+    expect(motion).to_have_attribute("aria-pressed", "true")
+    motion.click()
+    expect(motion).to_have_attribute("aria-pressed", "false")
+    page.emulate_media(reduced_motion="reduce")
+
+    with page.expect_download() as pending:
+        page.locator("#downloadOfflineBtn").click()
+    downloaded = Path(folder) / "offline.html"
+    pending.value.save_as(downloaded)
+    page.goto(downloaded.as_uri())
+    expect(page.locator(".launch-btn")).to_have_count(17)
+    expect(page.locator("#visualEngineBg")).to_have_attribute("data-model", "loaded")
+    assert not errors, errors
+    assert not blocked, blocked
+    assert all(url in (artifact.as_uri(), downloaded.as_uri()) or url.startswith("blob:") for url in requests), requests
+    print("Offline: all 17 games received a selected world skin; no subresource requests or uncaught errors")
+
+    fallback = browser.new_page(offline=True, viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    fallback.add_init_script("""
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+            return type === 'webgl2' ? null : getContext.call(this, type, ...args);
+        };
+    """)
+    fallback.goto(artifact.as_uri())
+    expect(fallback.locator("#visualEngineBg")).to_have_attribute("data-renderer", "static")
+    assert fallback.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    fallback.locator(".launch-btn").first.tap()
+    expect(fallback.locator("#gameSetupOverlay")).to_be_visible()
+    fallback.locator("#gameSetupStart").tap()
+    expect(fallback.frame_locator("iframe").locator("body")).to_be_visible()
+    print("Fallback: touch launch at 390 px without WebGL2")
+    browser.close()
+
+

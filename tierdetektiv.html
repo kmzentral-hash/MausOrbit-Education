@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Tierdetektiv – MausOrbit Education</title>
+<style>
+  :root { --bg:#040714; --panel:rgba(12,18,40,0.92); --accent:#00f0ff; --gold:#ffd166; --ok:#06d6a0; --err:#ff5c8a; --text:#f4f7ff; }
+  body[data-skin="neon"] { --bg:#090418; --accent:#ff2a85; --gold:#00f5d4; }
+  body[data-skin="gold"] { --bg:#120d04; --accent:#ffd166; --gold:#ff9f1c; }
+  body[data-skin="ocean"] { --bg:#03151e; --accent:#38bdf8; --gold:#a7f3d0; }
+  * { box-sizing:border-box; margin:0; padding:0; user-select:none; }
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; }
+  #stars { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  #app { position:relative; z-index:1; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:14px 18px; max-width:780px; margin:0 auto; gap:12px; }
+  .hud { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--panel); border:1px solid rgba(0,240,255,0.3); border-radius:14px; padding:10px 14px; }
+  .hud-title { font-weight:800; color:var(--accent); font-size:1.05rem; }
+  .hud-stats { display:flex; gap:14px; font-weight:700; color:var(--gold); font-size:0.92rem; }
+  .skin-select { background:rgba(255,255,255,0.08); color:var(--text); border:1px solid var(--accent); border-radius:8px; padding:5px 10px; font-size:0.85rem; font-weight:600; cursor:pointer; }
+  .card { background:var(--panel); border:1px solid rgba(0,240,255,0.35); border-radius:18px; padding:22px; text-align:center; margin:auto 0; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
+  .q-text { font-size:clamp(1.05rem,2.4vw,1.35rem); font-weight:800; color:var(--gold); margin-bottom:18px; line-height:1.35; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
+  .opt-btn { background:rgba(255,255,255,0.06); border:2px solid rgba(0,240,255,0.35); border-radius:14px; padding:14px 16px; color:var(--text); font-size:1rem; font-weight:700; cursor:pointer; transition:all 0.15s ease; }
+  .opt-btn:hover { border-color:var(--accent); background:rgba(0,240,255,0.12); transform:translateY(-2px); }
+  .opt-btn.ok { background:rgba(6,214,160,0.22); border-color:var(--ok); color:#fff; }
+  .opt-btn.err { background:rgba(255,92,138,0.22); border-color:var(--err); color:#fff; }
+  .fb { margin-top:14px; min-height:1.4em; font-weight:700; font-size:0.95rem; }
+  .fb.ok { color:var(--ok); }
+  .fb.err { color:var(--err); }
+  .restart { margin-top:12px; background:linear-gradient(135deg,var(--accent),#00a8ff); color:#041022; border:none; border-radius:10px; padding:10px 18px; font-weight:800; cursor:pointer; display:none; }
+</style>
+</head>
+<body data-skin="space">
+<canvas id="stars"></canvas>
+<div id="app">
+  <div class="hud">
+    <div class="hud-title">🦊 Tierdetektiv</div>
+    <div class="hud-stats"><span id="roundEl">Runde 1</span><span id="scoreEl">Punkte: 0</span></div>
+    <select id="skinSel" class="skin-select" aria-label="Skin wählen">
+      <option value="space">🌌 Weltraum (Standard)</option>
+      <option value="neon">⚡ Neon-Cyber</option>
+      <option value="gold">☀️ Sonnen-Gold</option>
+      <option value="ocean">🌊 Tiefsee</option>
+    </select>
+  </div>
+  <div class="card">
+    <div id="qText" class="q-text"></div>
+    <div id="opts" class="opts"></div>
+    <div id="fb" class="fb"></div>
+    <button id="restartBtn" class="restart" type="button">🔄 Nochmal spielen</button>
+  </div>
+  <div style="text-align:center;font-size:0.82rem;color:#9eb0d6;">MausOrbit Education • Grundschul-Challenge</div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const c = document.getElementById('stars'), ctx = c.getContext('2d');
+  let stars = [];
+  function resize() {
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({length:95}, () => ({x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*1.7+0.4, s:Math.random()*0.35+0.1}));
+  }
+  addEventListener('resize', resize); resize();
+  (function loop() {
+    ctx.clearRect(0,0,c.width,c.height); ctx.fillStyle='#fff';
+    stars.forEach(st => { st.y+=st.s; if(st.y>c.height){st.y=0;st.x=Math.random()*c.width;} ctx.globalAlpha=0.5; ctx.beginPath(); ctx.arc(st.x,st.y,st.r,0,Math.PI*2); ctx.fill(); });
+    requestAnimationFrame(loop);
+  })();
+
+  let actx = null;
+  function beep(f, d, t='sine') {
+    try {
+      actx = actx || new (AudioContext || webkitAudioContext)();
+      if (actx.state==='suspended') actx.resume();
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=t; o.frequency.value=f; g.gain.setValueAtTime(0.08, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+d);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
+    } catch {}
+  }
+
+  const QUESTIONS = [{"q":"Welches Tier hält in Deutschland Winterschlaf?","opts":["Der Igel","Der Fuchs","Der Storch","Das Reh"],"ans":0},{"q":"Welcher Vogel jagt häufig nachts und kann gut hören?","opts":["Die Eule","Die Ente","Der Spatz","Der Schwan"],"ans":0},{"q":"Welches Tier baut an Bächen manchmal Dämme aus Ästen?","opts":["Der Biber","Der Fuchs","Der Hase","Der Igel"],"ans":0},{"q":"Was frisst ein Reh hauptsächlich?","opts":["Pflanzenteile wie Blätter und Gräser","Fische","Eier aus Nestern","Käfer und Honig"],"ans":0},{"q":"Welches Insekt sammelt Nektar und kann Honig herstellen?","opts":["Die Honigbiene","Die Ameise","Die Stubenfliege","Der Marienkäfer"],"ans":0},{"q":"Welches Tier trägt sein Haus auf dem Rücken?","opts":["Die Schnecke","Der Frosch","Der Igel","Die Eidechse"],"ans":0},{"q":"Welches Säugetier kann aktiv fliegen?","opts":["Die Fledermaus","Das Eichhörnchen","Der Maulwurf","Der Fuchs"],"ans":0},{"q":"Wie orientieren sich viele Fledermäuse bei der Jagd in der Dunkelheit?","opts":["Mit Echoortung","Mit einem Kompass","Mit leuchtenden Federn","Mit Kiemen"],"ans":0},{"q":"Was wird aus einer Kaulquappe?","opts":["Ein Frosch","Ein Schmetterling","Ein Spatz","Eine Maus"],"ans":0},{"q":"Zu welcher Tiergruppe gehört der Frosch?","opts":["Zu den Amphibien","Zu den Vögeln","Zu den Säugetieren","Zu den Insekten"],"ans":0},{"q":"Welches Tier gräbt unterirdische Gänge und sucht dort Nahrung?","opts":["Der Maulwurf","Der Storch","Der Schmetterling","Der Seeadler"],"ans":0},{"q":"Was frisst ein Maulwurf häufig?","opts":["Regenwürmer und kleine Bodentiere","Gras und Blätter","Nüsse und Samen","Fische"],"ans":0},{"q":"Welcher Vogel klopft mit seinem Schnabel an Baumstämmen?","opts":["Der Specht","Der Schwan","Die Möwe","Der Kranich"],"ans":0},{"q":"Was sammelt das Eichhörnchen häufig als Vorrat?","opts":["Nüsse und Samen","Muscheln","Fische","Blütennektar"],"ans":0},{"q":"Welches Tier hat ein schwarz-weißes Gesicht und lebt oft in einem unterirdischen Bau?","opts":["Der Dachs","Der Storch","Der Schwan","Der Frosch"],"ans":0},{"q":"Was fressen Füchse?","opts":["Je nach Angebot kleine Tiere und auch Früchte","Nur Gras","Nur Fisch","Ausschließlich Baumrinde"],"ans":0},{"q":"Wie nennt man ein junges Wildschwein?","opts":["Frischling","Kitz","Welpe","Fohlen"],"ans":0},{"q":"Welche Besonderheit haben junge Wildschweine oft im Fell?","opts":["Streifen","Punkte wie ein Marienkäfer","Federn","Schuppen"],"ans":0},{"q":"Was ist ein Wolf?","opts":["Ein wild lebendes Raubtier aus der Hundefamilie","Ein Nagetier","Ein Vogel","Ein Reptil"],"ans":0},{"q":"Wie leben Wölfe oft zusammen?","opts":["In Familienverbänden","In Fischschwärmen","In Bienenstöcken","In Vogelnestern"],"ans":0},{"q":"Welches Tier trägt ein Geweih, das es regelmäßig abwirft und neu bildet?","opts":["Der Rothirsch","Der Fuchs","Der Dachs","Der Igel"],"ans":0},{"q":"Welcher Vogel baut oft ein großes Nest auf hohen Gebäuden oder Bäumen?","opts":["Der Weißstorch","Der Specht","Der Zaunkönig","Der Pinguin"],"ans":0},{"q":"Womit füttern Störche ihre Jungen häufig?","opts":["Mit kleinen Tieren wie Fröschen und Insekten","Mit Nüssen","Mit Gras","Mit Honig"],"ans":0},{"q":"Welcher Fisch schwimmt zum Laichen oft flussaufwärts?","opts":["Der Lachs","Der Karpfen immer ins Meer","Der Seestern","Der Tintenfisch"],"ans":0},{"q":"Welches Tier ist ein Insekt?","opts":["Der Marienkäfer","Die Spinne","Der Tausendfüßler","Die Schnecke"],"ans":0},{"q":"Was fressen viele Marienkäfer?","opts":["Blattläuse","Fische","Nüsse","Gras"],"ans":0},{"q":"Was wird aus einer Schmetterlingsraupe?","opts":["Ein Schmetterling","Ein Vogel","Ein Frosch","Eine Biene"],"ans":0},{"q":"Wovon ernähren sich viele erwachsene Schmetterlinge?","opts":["Von Nektar aus Blüten","Von Holz","Von Steinen","Von Fischschuppen"],"ans":0},{"q":"Wie heißen die sechs Beine einer Ameise?","opts":["Beine","Flossen","Flügelpaare","Tentakel"],"ans":0},{"q":"Wie lebt eine Ameisenkolonie?","opts":["Viele Ameisen leben zusammen mit unterschiedlichen Aufgaben","Jede Ameise lebt stets allein","Ameisen leben in Fischschwärmen","Ameisen bauen Nester im Meer"],"ans":0},{"q":"Welches Tier ist ein Vogel, kann aber nicht fliegen und schwimmt gut?","opts":["Der Pinguin","Der Adler","Der Storch","Die Fledermaus"],"ans":0},{"q":"Was frisst der Große Panda hauptsächlich?","opts":["Bambus","Fische","Fleisch","Nektar"],"ans":0},{"q":"Wo leben Eisbären in freier Wildbahn?","opts":["In der Arktis","In der Antarktis","In der Sahara","Im tropischen Regenwald"],"ans":0},{"q":"Was frisst ein Eisbär häufig?","opts":["Robben","Bambus","Gras","Nüsse"],"ans":0},{"q":"Was speichert ein Kamel in seinem Höcker?","opts":["Fett","Wasser","Luft","Sand"],"ans":0},{"q":"Welches Tier trägt sein Junges in einem Beutel?","opts":["Das Känguru","Der Tiger","Der Elefant","Das Zebra"],"ans":0},{"q":"Was frisst ein Koala überwiegend?","opts":["Eukalyptusblätter","Fische","Bambus","Käfer"],"ans":0},{"q":"Welches Tier benutzt seinen Rüssel zum Greifen und Trinken?","opts":["Der Elefant","Die Giraffe","Der Löwe","Der Strauß"],"ans":0},{"q":"Was frisst eine Giraffe oft von hohen Bäumen?","opts":["Blätter","Muscheln","Fische","Insekten"],"ans":0},{"q":"Welches Tier ist für seine schwarzen Streifen auf hellem Fell bekannt?","opts":["Das Zebra","Der Eisbär","Der Panda","Der Fuchs"],"ans":0},{"q":"Welches Tier kann sehr schnell sprinten und jagt in Afrika?","opts":["Der Gepard","Der Igel","Der Koala","Der Dachs"],"ans":0},{"q":"Wo lebt der Tiger natürlich?","opts":["In verschiedenen Lebensräumen Asiens","Nur in Europa","Nur in der Arktis","Nur in Südamerika"],"ans":0},{"q":"Welches Meerestier ist ein Säugetier?","opts":["Der Delfin","Der Hai","Die Krabbe","Der Oktopus"],"ans":0},{"q":"Womit atmen Wale an der Wasseroberfläche?","opts":["Mit Lungen durch ihr Atemloch","Mit Kiemen","Mit Flossen","Durch ihre Hautschuppen"],"ans":0},{"q":"Welches Tier hat acht Arme?","opts":["Der Oktopus","Der Delfin","Die Robbe","Die Krabbe"],"ans":0},{"q":"Welches Tier hat ein Gehäuse, in das es sich zurückziehen kann?","opts":["Die Weinbergschnecke","Der Frosch","Der Hase","Die Fledermaus"],"ans":0},{"q":"Welches Nutztier gibt Milch, aus der Menschen Käse herstellen?","opts":["Die Kuh","Das Huhn","Die Ente","Das Pferd"],"ans":0},{"q":"Welcher Vogel legt Eier und wird oft auf einem Bauernhof gehalten?","opts":["Das Huhn","Die Fledermaus","Der Frosch","Der Schmetterling"],"ans":0},{"q":"Womit kann ein Hund viele Gerüche besonders gut wahrnehmen?","opts":["Mit seiner Nase","Mit seinen Flossen","Mit seinem Panzer","Mit seinen Federn"],"ans":0},{"q":"Wozu dienen die Tasthaare einer Katze?","opts":["Sie helfen beim Tasten und Einschätzen enger Stellen","Sie dienen zum Fliegen","Sie atmen unter Wasser","Sie sind Zähne zum Fressen"],"ans":0}];
+  let order=[], idx=0, score=0, locked=false;
+  const qText=document.getElementById('qText'), optsEl=document.getElementById('opts'), fb=document.getElementById('fb'), roundEl=document.getElementById('roundEl'), scoreEl=document.getElementById('scoreEl'), restartBtn=document.getElementById('restartBtn');
+
+  document.getElementById('skinSel').addEventListener('change', e => { document.body.setAttribute('data-skin', e.target.value); beep(520,0.06); });
+
+  function shuffle(items) {
+    for (let i=items.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [items[i],items[j]]=[items[j],items[i]]; }
+    return items;
+  }
+  function start() {
+    const roundCount=Math.max(1,Math.min(50,Number(window.__MAUSORBIT_GAME_SETUP__?.setting)||50)); order=shuffle([...QUESTIONS]).slice(0,roundCount); idx=0; score=0; locked=false;
+    restartBtn.style.display='none'; show();
+  }
+
+  const feedbackPicture = window.MausOrbitPictures?.slot(fb);
+  function show() {
+    window.MausOrbitPictures?.clear(feedbackPicture);
+    roundEl.textContent='Runde '+Math.min(idx+1,order.length)+'/'+order.length;
+    scoreEl.textContent='Punkte: '+score;
+    if (idx>=order.length) {
+      qText.textContent='🎉 Geschafft! '+score+' von '+(order.length*10)+' Punkten!';
+      optsEl.innerHTML=''; fb.textContent='Super gemacht!'; fb.className='fb ok';
+      restartBtn.style.display='inline-block'; beep(660,0.16,'triangle'); return;
+    }
+    const cur=order[idx];
+    qText.textContent=cur.q; fb.textContent=''; fb.className='fb'; optsEl.innerHTML='';
+    const choices=shuffle(cur.opts.map((label,index)=>({label,correct:index===cur.ans})));
+    window.MausOrbitTaskEngine.mountFlyingChoiceRunner(optsEl, choices, (choice, button) => {
+      const { correct } = choice;
+      if(locked) return;
+      if(correct) {
+        locked=true; score+=10; button.classList.add('ok'); fb.textContent='✅ Richtig! +10 Punkte'; fb.className='fb ok';
+        const pictureId = ({
+          igel:'V-I', eule:'AN02', biber:'AN03', frosch:'V-FROSCH',
+          schmetterling:'V-SCHMETTERLING', honigbiene:'AN04', weinbergschnecke:'AN05', fledermaus:'AN06'
+        })[cur.opts[cur.ans].toLowerCase().replace(/^(der|die|das|ein|eine)\s+/, '')];
+        window.MausOrbitPictures?.put(feedbackPicture, pictureId, 'context');
+        beep(587,0.1,'triangle'); setTimeout(()=>beep(880,0.14,'triangle'),90);
+        setTimeout(()=>{ idx++; locked=false; show(); }, 750);
+      } else {
+        button.classList.add('err'); fb.textContent='❌ Leider falsch – versuche es noch einmal!'; fb.className='fb err';
+        beep(180,0.18,'sawtooth');
+      }
+    });
+  }
+  restartBtn.onclick=start;
+  start();
+})();
+</script>
+</body>
+</html>

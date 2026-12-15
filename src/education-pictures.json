@@ -1,0 +1,708 @@
+{
+  "assets": {
+    "AN02": {
+      "path": "assets/lern-bilder/AN02.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/tawny-owl",
+        "https://mint.gg/free-3d-models/fallen-wooden-log"
+      ],
+      "original_sha256": "bd4fad28af10bb923ec8ac4d69555115b1cbc38c77e0030b0128a41891ab0c4e",
+      "sha256": "3ff854900ed7aecde71c8246d84de119e460484203826e4834b7fe7964e18fa9"
+    },
+    "AN03": {
+      "path": "assets/lern-bilder/AN03.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-beaver"
+      ],
+      "original_sha256": "6acf87eca02943ce50f9f0d97ace32eaa1edf88eec25be7f08542631fb8d79a8",
+      "sha256": "cb8aa9688834626ac59c341074a7b814b130bb07f5f74f0fc78ba32269885360"
+    },
+    "AN04": {
+      "path": "assets/lern-bilder/AN04.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/honey-bee"
+      ],
+      "original_sha256": "174703cf691d957e56459c664fbddb25cdacbd5a9c2dcfd609641cc99d701f03",
+      "sha256": "5eab8ad6261892340b5d575339de392d6fbe2f8f10d1c224cd83e860616b7877"
+    },
+    "AN05": {
+      "path": "assets/lern-bilder/AN05.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/low-poly-snail"
+      ],
+      "original_sha256": "8687fe414e308bb0e0d3b566e63e7199a261f88b417bd1b082ac4508a76a80d5",
+      "sha256": "06211183c57785e53ad8a216b0c9b79f44a0b5845c924a446db163bf6874c3d8"
+    },
+    "AN06": {
+      "path": "assets/lern-bilder/AN06.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/bat"
+      ],
+      "original_sha256": "cc07757a58eba280b35171ffe744a231b434cd3efe15307d468205bb1c314497",
+      "sha256": "53e251a0623c0d989428e56596015ba32c19807d87058501bc53dff6b0ea3136"
+    },
+    "D01": {
+      "path": "assets/lern-bilder/D01.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/sci-fi-portal-gate"
+      ],
+      "original_sha256": "d7c90d599e443d95e160bf0adf19a006937352fbb6a19c6d2ab88d438bf9802b",
+      "sha256": "f47f920f50bef5c08677c126c49ba37b3e214ec590e4a765ff6588423544abbd"
+    },
+    "D02": {
+      "path": "assets/lern-bilder/D02.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/retail-cash-register"
+      ],
+      "original_sha256": "2dc68ccffccac282585bbb9db6578d45e97bb54db099d09a71a6332e63184bf1",
+      "sha256": "ffec9fcba50a8a4a45b60cc62f8c96f42c28a558368a95e82441a6ffbdb777f7"
+    },
+    "D03": {
+      "path": "assets/lern-bilder/D03.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "5d1acc6dc067869e68f9ac44bb239dc1d47e22b890589c59e0da993c4e3dedbc",
+      "sha256": "cf7263813d1394880428885a5158c523e927cb44f221f9946ef7aacad7c1bc74"
+    },
+    "D04": {
+      "path": "assets/lern-bilder/D04.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/djembe-drum"
+      ],
+      "original_sha256": "086ae6375efb51615a8eb68e470b6752fb4eeee6038c33cd8dc5136efdb3ad60",
+      "sha256": "e13f6ac894c36a2fcd37196b654bb512299725966d4458189bc6d8618834ea6a"
+    },
+    "D08": {
+      "path": "assets/lern-bilder/D08.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-boy-character"
+      ],
+      "original_sha256": "11479b26bdc95a24683d2822896619331d05a207a82bd80b56f09f54a0e41b8b",
+      "sha256": "29571f5afcaee42e63c02e2d9454136323c5e1587d5010ff28a5ae14ad1bb246"
+    },
+    "GE-g1-01": {
+      "path": "assets/lern-bilder/GE-g1-01.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-boy-character",
+        "https://mint.gg/free-3d-models/cartoon-girl-character",
+        "https://mint.gg/free-3d-models/cartoon-black-boy-character",
+        "https://mint.gg/free-3d-models/classic-soccer-ball"
+      ],
+      "original_sha256": "8a84a381230d81ef34d32b12a791c6168e643fbcee10db2e3c74f41bfa1a0dbc",
+      "sha256": "79ef29ff7ffd92b96aa383e256103814ed6ade60f836fc6f2dbb942735527506"
+    },
+    "GE-g1-02": {
+      "path": "assets/lern-bilder/GE-g1-02.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "4da5935a49102050e363fd9a350407d0bcb52721963f608427ede46899b28da0",
+      "sha256": "464d95b27a5fed51740a4fc7bbd1f886075aacf809168939304845586faedda0"
+    },
+    "GE-g1-07": {
+      "path": "assets/lern-bilder/GE-g1-07.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "fdfd481e52c197aae5c211ce6b3642c8cafc4399e8b01a901993c18c1a927179",
+      "sha256": "8742ac4f02f29c1a932c30ef89c13c4c1365ce107ad8a0fa45a9a4eb49293573"
+    },
+    "GE-g2-01": {
+      "path": "assets/lern-bilder/GE-g2-01.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "c7e1e36219efdd07e2ad849b2ee480f799717dca28b8f169f0b5bcc3e29c8c39",
+      "sha256": "686a533cdd9a51893d5bb341c3b5283c33106eaac72bf7a96c9a03cc9054080d"
+    },
+    "GE-g2-07": {
+      "path": "assets/lern-bilder/GE-g2-07.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "a239f0e51368a3a4caa4805718c774af1ff4b93adf88b443bc131b60365f72fe",
+      "sha256": "b0c7383a0880bbedd70b4023500eb358b9e33b0864352fa883e5c7d3f6720f20"
+    },
+    "GE-g2-12": {
+      "path": "assets/lern-bilder/GE-g2-12.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "8d530737f567dc6c8cb92e4ae40a16ea28573e99f9814502080eebc216446d2f",
+      "sha256": "dbff01f7ed26d7db47e5bb47f372b5a749c7b8cfc4d459eb03bd1f23e3de56e9"
+    },
+    "GE-g3-02": {
+      "path": "assets/lern-bilder/GE-g3-02.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "e590045235763b66d6b03eea5594ec469f6ed9a05970a8ee5c5dfc8bb5c64e20",
+      "sha256": "672b72b5b9ef09fde143e951cd532086c9237b8ba124774760d71049071b1bd0"
+    },
+    "GE-g3-03": {
+      "path": "assets/lern-bilder/GE-g3-03.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-girl-character",
+        "https://mint.gg/free-3d-models/cartoon-boy-character"
+      ],
+      "original_sha256": "ef327c04a7da934eaf0a506d49510d02876dad6988d9e3dad2e52c1fb95f9793",
+      "sha256": "a9d0fc2c7a3f7d3637d4494126ed9626f12adba650e8da43981bbab32da47bbe"
+    },
+    "GE-g3-11": {
+      "path": "assets/lern-bilder/GE-g3-11.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "0fd25a66e125baaa4ed97bd65cbbf1340b64acf7d77940caecc172e281dd7746",
+      "sha256": "8b6c93c0d12612078f05e05a83de68e40d61f686a0431ead88b6d688f7af7860"
+    },
+    "GE-g4-01": {
+      "path": "assets/lern-bilder/GE-g4-01.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-dining-table",
+        "https://mint.gg/free-3d-models/cartoon-boy-character",
+        "https://mint.gg/free-3d-models/cartoon-girl-character",
+        "https://mint.gg/free-3d-models/cartoon-black-boy-character"
+      ],
+      "original_sha256": "1f17c879ecf28c02d29873839147015bbf0dca94330a8b820f1e6deab362b201",
+      "sha256": "913e90a48293ba2ad13dbabfa3f694b0132fd69d0176ba3aef0db897ff58a368"
+    },
+    "GE-g4-07": {
+      "path": "assets/lern-bilder/GE-g4-07.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "a67a454947cf568488b8407cc7e0d73cf75b4584743152651735ea829e94e352",
+      "sha256": "c6557ab4d44878f4dfb728f16b6d242b4c44e02fa2931dd4d5ee90d568ae5d6e"
+    },
+    "GE-g4-13": {
+      "path": "assets/lern-bilder/GE-g4-13.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "522c1d9c9e242190f71a14df5d2c7238f5f9c160cedd39457af9305f13b6abcc",
+      "sha256": "a7f6efbac55c8d83f0b605d336f3308c0ba5d41946c23b1dbf29e3677f91dadc"
+    },
+    "L01": {
+      "path": "assets/lern-bilder/L01.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "72211093594a55f16a712c90fb9f6a95061b23bf5b83363eee57c2ce1e2d316a",
+      "sha256": "d419ddb23cd398ff628ff31736ba24ba6867739d4bc65f415bab83ed7812d566"
+    },
+    "L02": {
+      "path": "assets/lern-bilder/L02.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "7d1ddaaaf2a9e1985a706078e1aebb935c32a83dd997e0427c5650172dcbf17a",
+      "sha256": "4795b77fe9711b7fdf6508e2c39068fa9a98ebede0e6c1035f0046e2c045b321"
+    },
+    "L03": {
+      "path": "assets/lern-bilder/L03.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-oak-tree",
+        "https://mint.gg/free-3d-models/cartoon-boy-character",
+        "https://mint.gg/free-3d-models/cartoon-girl-character"
+      ],
+      "original_sha256": "f5ee119f5f69d11a2030a778432e95974f2af18987059d48fd2ab33cc4fa44ea",
+      "sha256": "a004d64ac463a967037f8ec78c22ef656a4d2db96ed6d7547e76f562e7fc0857"
+    },
+    "L04": {
+      "path": "assets/lern-bilder/L04.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-dining-table",
+        "https://mint.gg/free-3d-models/cartoon-boy-character",
+        "https://mint.gg/free-3d-models/cartoon-girl-character",
+        "https://mint.gg/free-3d-models/ceramic-mixing-bowl"
+      ],
+      "original_sha256": "d01492db7bb4fa9037c37cf9a59e7a95689daf29b1c82f8cdc15831292a641ea",
+      "sha256": "5895f23812677836302960878b5b1bd17628d5705ab31b756594780f949de53d"
+    },
+    "L05": {
+      "path": "assets/lern-bilder/L05.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-girl-character",
+        "https://mint.gg/free-3d-models/bernese-mountain-dog",
+        "https://mint.gg/free-3d-models/wooden-interior-door"
+      ],
+      "original_sha256": "5ec1f74fa0dfbed34f3220c9bae208fac04c75ac21d06280fb31ab4d7987d664",
+      "sha256": "ae28c8e8c69a7bfd671600f743a847d2590256e3b71666a4746e446e25095380"
+    },
+    "L06": {
+      "path": "assets/lern-bilder/L06.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/red-wooden-barn",
+        "https://mint.gg/free-3d-models/cartoon-girl-character",
+        "https://mint.gg/free-3d-models/cartoon-boy-character",
+        "https://mint.gg/free-3d-models/cartoon-black-boy-character"
+      ],
+      "original_sha256": "d1273b0c872ce4c52fbf609c543fc0f73564b642e0e3b7d0e2d1fe4939fd38fe",
+      "sha256": "d0f208c0bdd4b634a14c3a9791777fe9b374bedd13e25638752e0531a8e8f488"
+    },
+    "L07": {
+      "path": "assets/lern-bilder/L07.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-dining-table",
+        "https://mint.gg/free-3d-models/cartoon-boy-character",
+        "https://mint.gg/free-3d-models/cartoon-girl-character"
+      ],
+      "original_sha256": "4dae0dd54847cb03a25d4ceb28762c58793ebcdd40be06ca5e1adf6864a0ff67",
+      "sha256": "8e9985447b83fcef3bd08038fafadbd000e9d8c1f18e22faa02c190bebce69db"
+    },
+    "L08": {
+      "path": "assets/lern-bilder/L08.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "1fb2b29c35e298b62cc9af5f599f69510486ba4ba580625066a6f2bb4199475c",
+      "sha256": "1594704b8c3e6f503d38e99cd0d4a8b0e5f0afdce29995d3e4d582596b8ed6a2"
+    },
+    "L09": {
+      "path": "assets/lern-bilder/L09.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "d1e9cab0e7f9655f64ce9e64cef90716ccbb12bc4dd84a498cd7c6d1efdbf246",
+      "sha256": "8a2de3a94eb8280c5f86fb5c1f21eededdbcb517325f1525ec4b44556f5283fb"
+    },
+    "L10": {
+      "path": "assets/lern-bilder/L10.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-dining-table",
+        "https://mint.gg/free-3d-models/cartoon-boy-character",
+        "https://mint.gg/free-3d-models/cartoon-girl-character",
+        "https://mint.gg/free-3d-models/cartoon-black-boy-character",
+        "https://mint.gg/free-3d-models/terracotta-flower-pot"
+      ],
+      "original_sha256": "dd08bea48e29c7b6efb76a8a15b21d0a728e4e37c522165e038d8a3f7b62e8b3",
+      "sha256": "b989c311f5c533fc425ce3d34ed722df715aea1a6c0f180b8b7af534e12b6f84"
+    },
+    "OC01": {
+      "path": "assets/lern-bilder/OC01.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://www.innerscene.com/tools/library/3d-parts/blue-whale-25-m-8076d4a0"
+      ],
+      "original_sha256": "8c96da73ef80837300ff9916cda69b45a28b7a9471ec3b2a7b3400d22c6cda64",
+      "sha256": "0b075f8e234ee747bf6daf849efbe8d34f2b5985c6716b69e0bcf01940f997c8"
+    },
+    "OC02": {
+      "path": "assets/lern-bilder/OC02.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-octopus"
+      ],
+      "original_sha256": "7cd47fad6ad62a20b7c1e43b6beb3eaf7355b37b003e62def328977b86c81dea",
+      "sha256": "6b5c3adcfd008f198953e1eff45639bc0d072c53c1eef9ca2c96e5a0971a6022"
+    },
+    "OC03": {
+      "path": "assets/lern-bilder/OC03.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/bottlenose-dolphin"
+      ],
+      "original_sha256": "610056cd7a8a400cfe19f04c39c70597f57a6bb2ad210aa061748010d78221ad",
+      "sha256": "0de45f2f6b3b41f3b9175eca9a6d752a12b2c63dcb76a23c9e5dca33dd62334a"
+    },
+    "OC05": {
+      "path": "assets/lern-bilder/OC05.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-sea-turtle"
+      ],
+      "original_sha256": "1e68a503d44a67ba2ce443307ce3f39b0b4153a0f96bb6f7b938f6d7e9cf56f2",
+      "sha256": "f74254c2ec3b42cb9ee3e8d63e098505b558c6f1965791c6eb5a35dfe98eca23"
+    },
+    "OC09": {
+      "path": "assets/lern-bilder/OC09.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/sea-otter"
+      ],
+      "original_sha256": "2d5a3022d3e9186ae28565480fcff337af23bc69be3061c82cb80a545734073b",
+      "sha256": "3522684bae1ac019f1249fb8979d3c8c43a271df0aeab8a18a259faf827d682b"
+    },
+    "S01": {
+      "path": "assets/lern-bilder/S01.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/horseshoe-magnet",
+        "https://mint.gg/free-3d-models/steel-paper-clip"
+      ],
+      "original_sha256": "2b7c8342b886e48ed3b5db93387627e1b5d39bbcd795cc2e854a72e41e89f7ab",
+      "sha256": "1915fa7228378ede63801dae3f316f918f9a09e647b4766cf3ee9aa46848fb93"
+    },
+    "S03": {
+      "path": "assets/lern-bilder/S03.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/desk-lamp"
+      ],
+      "original_sha256": "b2104ea4ee31769862faa35650115edf46b620b0bd1fba3a2ab0389c729b9e3f",
+      "sha256": "56e53a3dfb56ca43629a85b4c605fd2f0afb9a10626f4cf166340b86d95715fd"
+    },
+    "V-A": {
+      "path": "assets/lern-bilder/V-A.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/red-apple"
+      ],
+      "original_sha256": "cd34f209df47bb91ebab5e4ffa7e99bc644b7c82ff4fbea32dff3517f0f1faf0",
+      "sha256": "44cfde59a17a1d809268b93743d802f1228593260f861aa039034597864dfbc4"
+    },
+    "V-B": {
+      "path": "assets/lern-bilder/V-B.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/classic-soccer-ball"
+      ],
+      "original_sha256": "7771efe3f3aa9f4e270544f011f6ab202675d571d5eaf5318f023ecd0e3093a8",
+      "sha256": "5ba74d1ede1ed0b49a6cc1ef5ff04c22cbe619546f91a0eeefc80f83988fd14c"
+    },
+    "V-BAUM": {
+      "path": "assets/lern-bilder/V-BAUM.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-oak-tree"
+      ],
+      "original_sha256": "aa72ff35327cd8c6c3c02db16fcebf4f109b24a55e8c14de669f1a1374f1b008",
+      "sha256": "1cc9175c380920d6154d4c42fda6e2b86f9357541981a24cc246818a503f22a9"
+    },
+    "V-BUCH": {
+      "path": "assets/lern-bilder/V-BUCH.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/blank-white-book"
+      ],
+      "original_sha256": "5cc9cc841d33521a02ca1aa90896a888b671e2f20bf667e027343b7f353c62bc",
+      "sha256": "c727ea5036b2da1fbf35a5a3ebb02350f1c215a7858138ed5299b25531a23142"
+    },
+    "V-E": {
+      "path": "assets/lern-bilder/V-E.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-elephant"
+      ],
+      "original_sha256": "4464ebe663ef96444e0b1128a10b992f5f485886c839c2c79043b2fa787917cb",
+      "sha256": "87ba00d06edbeb71a8aed716170c4f5b0f5dc8803a71b1d174e5919267afa712"
+    },
+    "V-EINHEIT": {
+      "path": "assets/lern-bilder/V-EINHEIT.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/fantasy-magic-crystal"
+      ],
+      "original_sha256": "d05edce035280a776c1f997e16aabfc4152d6087f5e3bf94ece04f18d7718974",
+      "sha256": "8ad1098c634888d26658a1c6582904f1ad020769ec565a62b42b764a9d286fc1"
+    },
+    "V-ERDE": {
+      "path": "assets/lern-bilder/V-ERDE.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-planet-earth"
+      ],
+      "original_sha256": "d063e93cbea4ec559046a3baa8227fd957f0f907636de862f22901ba7b8b40af",
+      "sha256": "7d0f62981e5770b23a0609273f7c09cf13854d3288c0cb9bcf1ba2b73432c90d"
+    },
+    "V-F": {
+      "path": "assets/lern-bilder/V-F.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-bicycle"
+      ],
+      "original_sha256": "04bbc8b534ff0c4d932f165049fd52c332a21b3cf309d35e9255ab44f70b1e0f",
+      "sha256": "df1d8dfad0b0339d2f89b0b79902c219e4ec9b8651c95c2e6c133d8fdfa73770"
+    },
+    "V-FROSCH": {
+      "path": "assets/lern-bilder/V-FROSCH.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-frog"
+      ],
+      "original_sha256": "941741c30fd66385edd6ab89e89e79c4845d3d615ca77367bb81cd4862115f8d",
+      "sha256": "a17fb10f22a65ecb6b6edbd24089689cbf6b8ed12e886eea2d20bfa1e80159ed"
+    },
+    "V-H": {
+      "path": "assets/lern-bilder/V-H.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/low-poly-cartoon-house"
+      ],
+      "original_sha256": "94ea82a5cff18a45fed68c85abea06fc944c82b5e4bad3c693449e9e5fb3bf28",
+      "sha256": "998e959b967179312f487173edb70f50eb9236d573195f21ac80fb4341c86a6b"
+    },
+    "V-I": {
+      "path": "assets/lern-bilder/V-I.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/european-hedgehog"
+      ],
+      "original_sha256": "df1061d582de60ac29f5afcec1f0fa42a2164fcd7afd8ec30c0edaa671282a8f",
+      "sha256": "09071360a045be250f0e8d577a4623bea5006f2e584b0f61a67cdcab4660cb7a"
+    },
+    "V-K": {
+      "path": "assets/lern-bilder/V-K.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/tabby-house-cat"
+      ],
+      "original_sha256": "2597d3df2bfb81652b51006ad869a99d6374a8ccc73ceacd799f42216c217569",
+      "sha256": "ac22a54739153270ee308a492fa76de096ae68551b4468b7a2f69d85ef5bf7f6"
+    },
+    "V-L": {
+      "path": "assets/lern-bilder/V-L.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/desk-lamp"
+      ],
+      "original_sha256": "edcc5104d59b919172bfc7aff040f0bbedf943028b1c9edaf4cd384492bc15ee",
+      "sha256": "81350dd7c18383b381e6a0854a1d081a11876b2077b2695510957c6b49730323"
+    },
+    "V-M": {
+      "path": "assets/lern-bilder/V-M.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/crescent-moon"
+      ],
+      "original_sha256": "697416fab58cf110d12ae21a1b33758a38498d755c7e27e00602801114a09e9b",
+      "sha256": "50e80ed7b285d8c3337c5ce62834472be10a4d04e11318a67bf3614d198d3b74"
+    },
+    "V-P": {
+      "path": "assets/lern-bilder/V-P.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-penguin"
+      ],
+      "original_sha256": "61789f670a30009aca1d7936e82bf3d2077ac62e16886053f5a3ebc18624347f",
+      "sha256": "f416866e7a730650c72700d42a2e14dee8d1c2edbcd23f1a8c07e1f624cd02e8"
+    },
+    "V-Q": {
+      "path": "assets/lern-bilder/V-Q.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-jellyfish"
+      ],
+      "original_sha256": "4485310ac00a59f2e729deaffccbf8389460859d5c8da8253f6f68a763318412",
+      "sha256": "ec8918a38f4445f05752cd30caea2233fde8aa9d90b79113955a85faea80beb3"
+    },
+    "V-R": {
+      "path": "assets/lern-bilder/V-R.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/retro-cartoon-rocket"
+      ],
+      "original_sha256": "f6739e36fb720e6bf50ef8f7f3dd5b176548bd14beeee0adf53994f627f08aec",
+      "sha256": "d3de8d8d520d584ea0dccff5a038715b6b7809825af8a13fd5ab353f1015c906"
+    },
+    "V-S": {
+      "path": "assets/lern-bilder/V-S.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://grab3d.com/3d-icons/weather-nature/"
+      ],
+      "original_sha256": "68a3370d5989c1837a71cfa60e2f2a1324cf4b9ac3806b3d9f7154482a7f1834",
+      "sha256": "9a02fb3bbec9a01709ceafe798eaaded5461b08f40233f9b0abcd1614c95d372"
+    },
+    "V-SCHMETTERLING": {
+      "path": "assets/lern-bilder/V-SCHMETTERLING.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/monarch-butterfly"
+      ],
+      "original_sha256": "4cec60da7287e9c98345335642dda162bf09b9b94a351916d9357987eec3cdcb",
+      "sha256": "335c4c6c4801d67b6c19620eb434fce02798fa380a4bf263d08fa833807d8fd7"
+    },
+    "V-STERN": {
+      "path": "assets/lern-bilder/V-STERN.png",
+      "license": "KI-erzeugt; keine CC0-Behauptung",
+      "sources": [],
+      "original_sha256": "7cf6f805c688eb956181c9f8005d172356e9d95bb365c8b6119e6c3a49452ca4",
+      "sha256": "4c760cdd74a19a6698880fd069bec4a0979b185ae382a6ade77347992645cf55"
+    },
+    "V-T": {
+      "path": "assets/lern-bilder/V-T.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/cartoon-dining-table"
+      ],
+      "original_sha256": "cd18c675827c8eb05224bedf7064879147e959500a4c01588762078a7ff36563",
+      "sha256": "1eef7451919ddacd1ee5c5f9a2171adc69e8d47c0e30c6c46c9897c60dbb24ca"
+    },
+    "V-U": {
+      "path": "assets/lern-bilder/V-U.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/vintage-alarm-clock"
+      ],
+      "original_sha256": "35e7e9804c74e07d4c0900c9664e18e131751dad18b161dc21b905f511e43021",
+      "sha256": "f37f9e48fddf40c0c4c0eb833de74ea8702f2db091af10417ff79447b1a58d0f"
+    },
+    "V-V": {
+      "path": "assets/lern-bilder/V-V.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/robin"
+      ],
+      "original_sha256": "73ecc66c6bd2a5f144eb1699ecd8f01a61baeca01935cd351e20bb963a93bb4b",
+      "sha256": "74434151e668990de05fb3454cf7b7b6934c1ee9ea673aea8721c57df00edc16"
+    },
+    "V-Z": {
+      "path": "assets/lern-bilder/V-Z.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/red-steam-locomotive"
+      ],
+      "original_sha256": "621ae765556ba88c0dcb16e8adc3c4a9b05e2fdc5cff4cf8b3f22c60abdbc295",
+      "sha256": "19eb047f80dfca8c6231d48fc47cc5b0012c241c2129c0f25f6c0a00362a3282"
+    },
+    "WLD01": {
+      "path": "assets/lern-bilder/WLD01.png",
+      "license": "CC0-1.0",
+      "sources": [
+        "https://mint.gg/free-3d-models/snowy-mountain-peak"
+      ],
+      "original_sha256": "33b62c3980bc97d5af10efff79259415c5338515404d63df59d7aca2cb10d5b6",
+      "sha256": "cca80f2bc95c3d063018ba919bbc7d857ba4ea2058f472dc94a78af11f1c5cb3"
+    }
+  },
+  "games": {
+    "alphabet-racer": [
+      "D01"
+    ],
+    "woerter-racer": [
+      "V-A",
+      "V-B",
+      "V-BAUM",
+      "V-BUCH",
+      "V-E",
+      "V-EINHEIT",
+      "V-ERDE",
+      "V-F",
+      "V-FROSCH",
+      "V-H",
+      "V-I",
+      "V-K",
+      "V-L",
+      "V-M",
+      "V-P",
+      "V-Q",
+      "V-R",
+      "V-S",
+      "V-SCHMETTERLING",
+      "V-STERN",
+      "V-T",
+      "V-U",
+      "V-V",
+      "V-Z"
+    ],
+    "memory-galaxy": [
+      "V-A",
+      "V-H",
+      "V-M",
+      "V-S",
+      "V-STERN",
+      "V-BAUM",
+      "V-ERDE",
+      "V-R"
+    ],
+    "english-galaxy": [
+      "V-A",
+      "V-B",
+      "V-BAUM",
+      "V-BUCH",
+      "V-E",
+      "V-EINHEIT",
+      "V-ERDE",
+      "V-F",
+      "V-FROSCH",
+      "V-H",
+      "V-I",
+      "V-K",
+      "V-L",
+      "V-M",
+      "V-P",
+      "V-Q",
+      "V-R",
+      "V-S",
+      "V-SCHMETTERLING",
+      "V-STERN",
+      "V-T",
+      "V-U",
+      "V-V",
+      "V-Z"
+    ],
+    "leseabenteuer": [
+      "L01",
+      "L02",
+      "L03",
+      "L04",
+      "L05",
+      "L06",
+      "L07",
+      "L08",
+      "L09",
+      "L10"
+    ],
+    "insel-der-gefuehle": [
+      "GE-g1-01",
+      "GE-g1-02",
+      "GE-g1-07",
+      "GE-g2-01",
+      "GE-g2-07",
+      "GE-g2-12",
+      "GE-g3-02",
+      "GE-g3-03",
+      "GE-g3-11",
+      "GE-g4-01",
+      "GE-g4-07",
+      "GE-g4-13"
+    ],
+    "tierdetektiv": [
+      "V-I",
+      "AN02",
+      "AN03",
+      "AN04",
+      "AN05",
+      "AN06",
+      "V-FROSCH",
+      "V-SCHMETTERLING"
+    ],
+    "ocean-explorer": [
+      "OC01",
+      "OC02",
+      "OC03",
+      "OC05",
+      "OC09",
+      "V-Q",
+      "V-P"
+    ],
+    "junior-science-lab": [
+      "S01",
+      "S03"
+    ],
+    "money-galaxy": [
+      "D02"
+    ],
+    "time-explorer": [
+      "V-U",
+      "D03"
+    ],
+    "body-explorer": [
+      "D08"
+    ],
+    "world-explorer": [
+      "WLD01"
+    ],
+    "music-galaxy": [
+      "D04"
+    ]
+  },
+  "withheld": {}
+}

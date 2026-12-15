@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>MausOrbit Education – Learning Worlds</title>
+  <meta name="description" content="Kostenfreie, immersive und inklusive Lernspiele für Grundschulkinder der Klassen 1 bis 4. Online und 100% offline nutzbar.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; frame-src about:; base-uri 'none'; form-action 'none'">
+  <!--STYLE-->
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#top" class="brand" aria-label="MausOrbit Education Startseite">
+        <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="16" stroke="#00f0ff" stroke-width="2" fill="#0b132b"/>
+          <ellipse cx="18" cy="18" rx="14" ry="5.5" transform="rotate(-22 18 18)" stroke="#ffd166" stroke-width="1.6"/>
+          <circle cx="18" cy="18" r="5" fill="#00f0ff"/>
+        </svg>
+        <span>MausOrbit Education</span>
+        <span class="brand-badge">Learning Worlds</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Hauptnavigation">
+        <a href="#welten" class="nav-btn">Lernwelten</a>
+        <a href="#spielebibliothek" class="nav-btn active">Spielebibliothek</a>
+        <a href="http://mausorbit.de" target="_blank" rel="noopener noreferrer" class="nav-btn">mausorbit.de ↗</a>
+      </nav>
+
+      <div class="header-actions" id="headerActions">
+        <button type="button" id="muteToggleBtn" class="btn btn-ghost btn-sm" aria-pressed="true">🔇 Menütöne aus</button>
+        <div class="ambient-audio-control" id="ambientMusicControl">
+          <button type="button" id="ambientMusicToggle" class="btn btn-ghost btn-sm" aria-pressed="true">🎵 Musik starten</button>
+        <label>Spielmusik
+          <span id="ambientMusicTrackMode" aria-label="Zufällige Musikauswahl">🎲 Zufallsmodus</span>
+          </label>
+          <label for="ambientMusicVolume">Lautstärke
+            <input id="ambientMusicVolume" type="range" min="0" max="100" step="1" value="100" aria-label="Hintergrundlautstärke">
+            <span id="ambientMusicVolumeValue">100%</span>
+          </label>
+        </div>
+        <button type="button" id="downloadOfflineBtn" class="btn btn-gold btn-sm">⬇ Offline-Version</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="container">
+    <section class="hero" aria-labelledby="heroTitle">
+      <img class="hero-artwork" id="landingHeroArt" alt="" aria-hidden="true">
+      <div class="hero-copy">
+        <div class="hero-eyebrow"><span class="hero-orbit-dot"></span> MAUSORBIT EDUCATION · LEARNING WORLDS</div>
+        <h1 id="heroTitle">Kleine Entdecker.<br><span>Große Universen.</span></h1>
+        <p class="hero-subtitle">
+          Starte dein nächstes Lernabenteuer zwischen Sternen, Planeten und neuen Ideen.
+        </p>
+        <div class="hero-cta">
+          <a href="#spielebibliothek" class="btn btn-primary">Alle 17 Spiele entdecken <span aria-hidden="true">↗</span></a>
+          <a href="#welten" class="btn btn-hero-secondary">Die Lernwelten ansehen <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="hero-facts" aria-label="MausOrbit Education im Überblick">
+          <span><strong>17</strong> Lernspiele</span><i></i><span><strong>5</strong> Erlebniswelten</span><i></i><span>Für Klasse 1–4</span>
+        </div>
+      </div>
+      <span class="hero-scroll-hint" aria-hidden="true">WEITER ENTDECKEN <span>↓</span></span>
+    </section>
+
+    <section id="welten" class="world-showcase" aria-labelledby="worldHeading">
+      <div class="section-heading world-heading">
+        <div>
+          <span class="section-eyebrow">DEIN UNIVERSUM, DEINE WAHL</span>
+          <h2 id="worldHeading">Steig ein in die Lernwelten.</h2>
+          <p>Sieh dir die originalen Ansichten aller fünf Spielwelten an.</p>
+        </div>
+        <span class="world-live-badge"><i></i> ORIGINALE WELTANSICHT</span>
+      </div>
+      <div class="world-showcase-grid">
+        <div class="world-preview-frame">
+          <div class="world-preview-corner world-preview-corner-tl"></div>
+          <div class="world-preview-corner world-preview-corner-br"></div>
+          <canvas id="visualEngineBg" aria-hidden="true"></canvas>
+          <img id="worldPreviewArtwork" class="world-preview-artwork" alt="Originalansicht der ausgewählten Spielwelt">
+          <div class="world-preview-caption"><span>ORIGINALE SPIELWELT · VORSCHAU</span><span>LIVE</span></div>
+        </div>
+        <div class="world-control-panel">
+          <span class="world-control-icon" aria-hidden="true">✦</span>
+          <span class="section-eyebrow">UMGEBUNG WÄHLEN</span>
+          <h3>Wohin geht<br>deine Reise?</h3>
+          <p>Jede Welt zeigt hier dieselbe Originalansicht, die als Vorlage für die Spielumgebung dient.</p>
+          <label class="world-field-label" for="worldSelect">Lernwelt</label>
+          <select id="worldSelect" class="world-select" aria-label="Lernwelt für die Originalvorschau wählen">
+            <option value="galaxy">🌌 Galaxy Universe</option>
+            <option value="ocean">🐠 Ocean Paradise</option>
+            <option value="desert">🏜️ Desert Adventure</option>
+            <option value="rainbow">🌈 Rainbow Fantasy</option>
+            <option value="candy">🍭 Candy Wonderland</option>
+          </select>
+          <div class="world-control-bottom">
+          <span class="world-field-label">Vorschau</span>
+          <button type="button" id="motionToggleBtn" class="btn btn-ghost btn-sm" aria-pressed="false">Bewegung pausieren</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="spielebibliothek" aria-labelledby="libraryHeading">
+      <div class="library-controls">
+        <div>
+          <span class="section-eyebrow">DIE NÄCHSTE MISSION WARTET</span>
+          <h2 id="libraryHeading" style="font-size:1.8rem;margin:2px 0 8px;">Finde dein Lernabenteuer.</h2>
+          <div id="categoryFilters" class="filter-pills" role="group" aria-label="Kategorien filtern"></div>
+        </div>
+        <input type="search" id="gameSearch" class="search-input" placeholder="Spiel suchen..." aria-label="Lernspiel suchen">
+      </div>
+
+      <div class="learner-profile" aria-labelledby="learnerProfileTitle">
+        <div><span class="section-eyebrow">PERSÖNLICHES LERNPROFIL · NUR LOKAL</span><h3 id="learnerProfileTitle">Für wen wird gespielt?</h3><p>Alter und Klasse schlagen eine Startstufe vor. Die Auswahl bleibt jederzeit änderbar.</p></div>
+        <label for="learnerAge">Alter<select id="learnerAge" aria-label="Alter des Kindes"><option value="6" selected>6 Jahre</option><option value="7">7 Jahre</option><option value="8">8 Jahre</option><option value="9">9 Jahre</option><option value="10">10 Jahre</option></select></label>
+        <label for="learnerClass">Klassenstufe<select id="learnerClass" aria-label="Klassenstufe"><option value="1" selected>Klasse 1</option><option value="2">Klasse 2</option><option value="3">Klasse 3</option><option value="4">Klasse 4</option></select></label>
+        <button type="button" class="btn btn-ghost btn-sm" id="clearLocalDataBtn">Lokale Daten löschen</button>
+      </div>
+      <div id="gameGrid" class="game-grid"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <strong>MausOrbit Education – Learning Worlds</strong> • Ein Projekt von <a href="http://mausorbit.de" target="_blank" rel="noopener noreferrer">mausorbit.de</a>
+      </div>
+      <div class="footer-links">
+        <a class="footer-link-btn" href="MausOrbit-Education-Source.zip" download>Quell-ZIP herunterladen</a>
+        <button type="button" class="footer-link-btn" data-legal="impressum">Projektinfo</button>
+        <button type="button" class="footer-link-btn" data-legal="datenschutz">Datenschutzhinweise</button>
+        <button type="button" class="footer-link-btn" data-legal="nutzung">Nutzungsbedingungen</button>
+        <button type="button" class="footer-link-btn" data-legal="ki">KI-Transparenz</button>
+        <button type="button" class="footer-link-btn" data-legal="lizenz">Lizenzen (MIT / OFL)</button>
+        <button type="button" class="footer-link-btn" data-legal="barrierefreiheit">Barrierefreiheit</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Isolated Game Launcher -->
+  <div id="launcherOverlay" class="launcher-overlay" role="dialog" aria-modal="true" aria-labelledby="launcherTitle" aria-hidden="true" inert>
+    <div class="launcher-bar">
+      <div id="launcherTitle" class="launcher-title">Lernspiel</div>
+      <div class="launcher-actions">
+        <label class="launcher-skin-control" for="launcherSkinSelect">Spielwelt
+          <select id="launcherSkinSelect" aria-label="Grafikumgebung für dieses Spiel auswählen" disabled>
+            <option value="galaxy">Galaxy Universe</option>
+            <option value="ocean">Ozeanwelten</option>
+            <option value="desert">Wüstenrennen</option>
+            <option value="rainbow">Regenbogeninseln</option>
+            <option value="candy">Candy World</option>
+          </select>
+        </label>
+        <label class="launcher-skin-control" for="launcherAgeSelect">Alter<select id="launcherAgeSelect" aria-label="Alter des Kindes"></select></label>
+        <label class="launcher-skin-control" for="launcherClassSelect">Klasse<select id="launcherClassSelect" aria-label="Klassenstufe"></select></label>
+        <div id="launcherMusicSlot"></div>
+        <button type="button" id="launcherFullscreenBtn" class="btn btn-ghost btn-sm">⛶ Vollbild</button>
+        <button type="button" id="launcherResumeBtn" class="btn btn-ghost btn-sm" hidden>▶ Weiter spielen</button>
+        <button type="button" id="launcherCloseBtn" class="btn btn-primary btn-sm">✕ Zurück zur Bibliothek</button>
+        <span id="launcherEscapeHint" role="status" aria-live="polite" hidden>Spielmenü geöffnet. Mit „Weiter spielen“ fortsetzen oder „Zurück zur Bibliothek“ wählen.</span>
+      </div>
+    </div>
+    <div id="launcherHost" style="flex:1;display:flex;min-height:0;"></div>
+  </div>
+
+  <audio id="ambientBackgroundMusic" loop preload="auto" aria-hidden="true"></audio>
+
+  <div id="gameSetupOverlay" class="modal-backdrop game-setup-backdrop" role="dialog" aria-modal="true" aria-labelledby="gameSetupTitle" aria-hidden="true" inert>
+    <div class="modal-dialog game-setup-dialog">
+      <div class="modal-header">
+        <div><span class="section-eyebrow">VOR DEM START</span><h2 id="gameSetupTitle">Spiel vorbereiten</h2></div>
+        <button type="button" id="gameSetupCancelX" class="btn btn-ghost btn-sm" aria-label="Abbrechen">✕</button>
+      </div>
+      <p id="gameSetupDescription">Wähle die passenden Lernprofileinstellungen für dieses Spiel.</p>
+      <div class="game-setup-fields">
+        <label for="gameSetupAge">Alter<select id="gameSetupAge" aria-label="Alter vor dem Spielstart"></select></label>
+        <label for="gameSetupClass">Klassenstufe<select id="gameSetupClass" aria-label="Klassenstufe vor dem Spielstart"></select></label>
+        <label for="gameSetupSkin">Spielwelt<select id="gameSetupSkin" aria-label="Welt-Skin vor dem Spielstart">
+          <option value="galaxy">Galaxy Universe</option><option value="ocean">Ocean Paradise</option><option value="desert">Desert Adventure</option><option value="rainbow">Rainbow Fantasy</option><option value="candy">Candy Wonderland</option>
+        </select></label>
+      </div>
+      <div id="gameSetupExtra" class="game-setup-fields" hidden>
+        <label id="gameSetupExtraLabel" for="gameSetupExtraSelect">Spielumfang
+          <select id="gameSetupExtraSelect" aria-label="Spielspezifische Einstellung"></select>
+        </label>
+        <p id="gameSetupExtraHint" class="setup-help"></p>
+      </div>
+      <div class="game-setup-actions">
+        <button type="button" id="gameSetupCancel" class="btn btn-ghost">Zurück zur Bibliothek</button>
+        <button type="button" id="gameSetupStart" class="btn btn-primary">Spiel starten ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legal & Info Modal -->
+  <div id="legalModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle" aria-hidden="true" inert>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="legalModalTitle" style="font-size:1.25rem;color:var(--text-main);">Information</h2>
+        <button type="button" id="legalModalClose" class="btn btn-ghost btn-sm" aria-label="Schließen">✕</button>
+      </div>
+      <div id="legalModalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!--GAME_DATA-->
+  <!--EMBEDDED_ASSETS-->
+  <!--APP_SCRIPT-->
+</body>
+</html>

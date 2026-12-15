@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Time Explorer – MausOrbit Education</title>
+<style>
+  :root { --bg:#040714; --panel:rgba(12,18,40,0.92); --accent:#00f0ff; --gold:#ffd166; --ok:#06d6a0; --err:#ff5c8a; --text:#f4f7ff; }
+  body[data-skin="neon"] { --bg:#090418; --accent:#ff2a85; --gold:#00f5d4; }
+  body[data-skin="gold"] { --bg:#120d04; --accent:#ffd166; --gold:#ff9f1c; }
+  body[data-skin="ocean"] { --bg:#03151e; --accent:#38bdf8; --gold:#a7f3d0; }
+  * { box-sizing:border-box; margin:0; padding:0; user-select:none; }
+  html, body { width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'Segoe UI',system-ui,sans-serif; }
+  #stars { position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; }
+  #app { position:relative; z-index:1; height:100%; display:flex; flex-direction:column; justify-content:space-between; padding:14px 18px; max-width:780px; margin:0 auto; gap:12px; }
+  .hud { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; background:var(--panel); border:1px solid rgba(0,240,255,0.3); border-radius:14px; padding:10px 14px; }
+  .hud-title { font-weight:800; color:var(--accent); font-size:1.05rem; }
+  .hud-stats { display:flex; gap:14px; font-weight:700; color:var(--gold); font-size:0.92rem; }
+  .skin-select { background:rgba(255,255,255,0.08); color:var(--text); border:1px solid var(--accent); border-radius:8px; padding:5px 10px; font-size:0.85rem; font-weight:600; cursor:pointer; }
+  .card { background:var(--panel); border:1px solid rgba(0,240,255,0.35); border-radius:18px; padding:22px; text-align:center; margin:auto 0; box-shadow:0 10px 30px rgba(0,0,0,0.4); }
+  .q-text { font-size:clamp(1.05rem,2.4vw,1.35rem); font-weight:800; color:var(--gold); margin-bottom:18px; line-height:1.35; }
+  .opts { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
+  .opt-btn { background:rgba(255,255,255,0.06); border:2px solid rgba(0,240,255,0.35); border-radius:14px; padding:14px 16px; color:var(--text); font-size:1rem; font-weight:700; cursor:pointer; transition:all 0.15s ease; }
+  .opt-btn:hover { border-color:var(--accent); background:rgba(0,240,255,0.12); transform:translateY(-2px); }
+  .opt-btn.ok { background:rgba(6,214,160,0.22); border-color:var(--ok); color:#fff; }
+  .opt-btn.err { background:rgba(255,92,138,0.22); border-color:var(--err); color:#fff; }
+  .fb { margin-top:14px; min-height:1.4em; font-weight:700; font-size:0.95rem; }
+  .fb.ok { color:var(--ok); }
+  .fb.err { color:var(--err); }
+  .restart { margin-top:12px; background:linear-gradient(135deg,var(--accent),#00a8ff); color:#041022; border:none; border-radius:10px; padding:10px 18px; font-weight:800; cursor:pointer; display:none; }
+</style>
+</head>
+<body data-skin="space">
+<canvas id="stars"></canvas>
+<div id="app">
+  <div class="hud">
+    <div class="hud-title">⏰ Time Explorer</div>
+    <div class="hud-stats"><span id="roundEl">Runde 1</span><span id="scoreEl">Punkte: 0</span></div>
+    <select id="skinSel" class="skin-select" aria-label="Skin wählen">
+      <option value="space">🌌 Weltraum (Standard)</option>
+      <option value="neon">⚡ Neon-Cyber</option>
+      <option value="gold">☀️ Sonnen-Gold</option>
+      <option value="ocean">🌊 Tiefsee</option>
+    </select>
+  </div>
+  <div class="card">
+    <div id="qText" class="q-text"></div>
+    <div id="opts" class="opts"></div>
+    <div id="fb" class="fb"></div>
+    <button id="restartBtn" class="restart" type="button">🔄 Nochmal spielen</button>
+  </div>
+  <div style="text-align:center;font-size:0.82rem;color:#9eb0d6;">MausOrbit Education • Grundschul-Challenge</div>
+</div>
+<script>
+(() => {
+  'use strict';
+  const c = document.getElementById('stars'), ctx = c.getContext('2d');
+  let stars = [];
+  function resize() {
+    c.width = innerWidth; c.height = innerHeight;
+    stars = Array.from({length:95}, () => ({x:Math.random()*c.width, y:Math.random()*c.height, r:Math.random()*1.7+0.4, s:Math.random()*0.35+0.1}));
+  }
+  addEventListener('resize', resize); resize();
+  (function loop() {
+    ctx.clearRect(0,0,c.width,c.height); ctx.fillStyle='#fff';
+    stars.forEach(st => { st.y+=st.s; if(st.y>c.height){st.y=0;st.x=Math.random()*c.width;} ctx.globalAlpha=0.5; ctx.beginPath(); ctx.arc(st.x,st.y,st.r,0,Math.PI*2); ctx.fill(); });
+    requestAnimationFrame(loop);
+  })();
+
+  let actx = null;
+  function beep(f, d, t='sine') {
+    try {
+      actx = actx || new (AudioContext || webkitAudioContext)();
+      if (actx.state==='suspended') actx.resume();
+      const o=actx.createOscillator(), g=actx.createGain();
+      o.type=t; o.frequency.value=f; g.gain.setValueAtTime(0.08, actx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime+d);
+      o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
+    } catch {}
+  }
+
+  const QUESTIONS = [{"q":"Wie viele Minuten hat eine Stunde?","opts":["60 Minuten","30 Minuten","45 Minuten","100 Minuten"],"ans":0},{"q":"Wie viele Stunden hat ein Tag?","opts":["24 Stunden","12 Stunden","48 Stunden","60 Stunden"],"ans":0},{"q":"Wie viele Tage hat eine Woche?","opts":["7 Tage","5 Tage","6 Tage","10 Tage"],"ans":0},{"q":"Wie viele Monate hat ein Jahr?","opts":["12 Monate","10 Monate","11 Monate","13 Monate"],"ans":0},{"q":"Welcher Zeiger zeigt auf der analogen Uhr die Stunden an?","opts":["Der kurze Zeiger","Der lange Zeiger","Der Sekundenzeiger","Keiner der Zeiger"],"ans":0},{"q":"Der Film beginnt um 07:00 Uhr und dauert 15 Minuten. Wann endet er?","opts":["07:15 Uhr","07:30 Uhr","07:00 Uhr","07:45 Uhr"],"ans":0},{"q":"Der Film beginnt um 07:15 Uhr und dauert 30 Minuten. Wann endet er?","opts":["07:45 Uhr","08:00 Uhr","07:30 Uhr","08:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 07:30 Uhr und dauert 45 Minuten. Wann endet er?","opts":["08:15 Uhr","08:30 Uhr","08:00 Uhr","08:45 Uhr"],"ans":0},{"q":"Der Film beginnt um 07:45 Uhr und dauert 60 Minuten. Wann endet er?","opts":["08:45 Uhr","09:00 Uhr","08:30 Uhr","09:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 07:00 Uhr und dauert 30 Minuten. Wann endet er?","opts":["07:30 Uhr","07:45 Uhr","07:15 Uhr","08:00 Uhr"],"ans":0},{"q":"Der Film beginnt um 07:15 Uhr und dauert 45 Minuten. Wann endet er?","opts":["08:00 Uhr","08:15 Uhr","07:45 Uhr","08:30 Uhr"],"ans":0},{"q":"Der Film beginnt um 07:30 Uhr und dauert 60 Minuten. Wann endet er?","opts":["08:30 Uhr","08:45 Uhr","08:15 Uhr","09:00 Uhr"],"ans":0},{"q":"Der Film beginnt um 07:45 Uhr und dauert 15 Minuten. Wann endet er?","opts":["08:00 Uhr","08:15 Uhr","07:45 Uhr","08:30 Uhr"],"ans":0},{"q":"Der Film beginnt um 07:00 Uhr und dauert 45 Minuten. Wann endet er?","opts":["07:45 Uhr","08:00 Uhr","07:30 Uhr","08:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 08:00 Uhr und dauert 15 Minuten. Wann endet er?","opts":["08:15 Uhr","08:30 Uhr","08:00 Uhr","08:45 Uhr"],"ans":0},{"q":"Der Film beginnt um 08:15 Uhr und dauert 30 Minuten. Wann endet er?","opts":["08:45 Uhr","09:00 Uhr","08:30 Uhr","09:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 08:30 Uhr und dauert 45 Minuten. Wann endet er?","opts":["09:15 Uhr","09:30 Uhr","09:00 Uhr","09:45 Uhr"],"ans":0},{"q":"Der Film beginnt um 08:45 Uhr und dauert 60 Minuten. Wann endet er?","opts":["09:45 Uhr","10:00 Uhr","09:30 Uhr","10:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 08:00 Uhr und dauert 30 Minuten. Wann endet er?","opts":["08:30 Uhr","08:45 Uhr","08:15 Uhr","09:00 Uhr"],"ans":0},{"q":"Der Film beginnt um 08:15 Uhr und dauert 45 Minuten. Wann endet er?","opts":["09:00 Uhr","09:15 Uhr","08:45 Uhr","09:30 Uhr"],"ans":0},{"q":"Der Film beginnt um 08:30 Uhr und dauert 60 Minuten. Wann endet er?","opts":["09:30 Uhr","09:45 Uhr","09:15 Uhr","10:00 Uhr"],"ans":0},{"q":"Der Film beginnt um 08:45 Uhr und dauert 15 Minuten. Wann endet er?","opts":["09:00 Uhr","09:15 Uhr","08:45 Uhr","09:30 Uhr"],"ans":0},{"q":"Der Film beginnt um 08:00 Uhr und dauert 45 Minuten. Wann endet er?","opts":["08:45 Uhr","09:00 Uhr","08:30 Uhr","09:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 09:00 Uhr und dauert 15 Minuten. Wann endet er?","opts":["09:15 Uhr","09:30 Uhr","09:00 Uhr","09:45 Uhr"],"ans":0},{"q":"Der Film beginnt um 09:15 Uhr und dauert 30 Minuten. Wann endet er?","opts":["09:45 Uhr","10:00 Uhr","09:30 Uhr","10:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 09:30 Uhr und dauert 45 Minuten. Wann endet er?","opts":["10:15 Uhr","10:30 Uhr","10:00 Uhr","10:45 Uhr"],"ans":0},{"q":"Der Film beginnt um 09:45 Uhr und dauert 60 Minuten. Wann endet er?","opts":["10:45 Uhr","11:00 Uhr","10:30 Uhr","11:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 09:00 Uhr und dauert 30 Minuten. Wann endet er?","opts":["09:30 Uhr","09:45 Uhr","09:15 Uhr","10:00 Uhr"],"ans":0},{"q":"Der Film beginnt um 09:15 Uhr und dauert 45 Minuten. Wann endet er?","opts":["10:00 Uhr","10:15 Uhr","09:45 Uhr","10:30 Uhr"],"ans":0},{"q":"Der Film beginnt um 09:30 Uhr und dauert 60 Minuten. Wann endet er?","opts":["10:30 Uhr","10:45 Uhr","10:15 Uhr","11:00 Uhr"],"ans":0},{"q":"Der Film beginnt um 09:45 Uhr und dauert 15 Minuten. Wann endet er?","opts":["10:00 Uhr","10:15 Uhr","09:45 Uhr","10:30 Uhr"],"ans":0},{"q":"Der Film beginnt um 09:00 Uhr und dauert 45 Minuten. Wann endet er?","opts":["09:45 Uhr","10:00 Uhr","09:30 Uhr","10:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 10:00 Uhr und dauert 15 Minuten. Wann endet er?","opts":["10:15 Uhr","10:30 Uhr","10:00 Uhr","10:45 Uhr"],"ans":0},{"q":"Der Film beginnt um 10:15 Uhr und dauert 30 Minuten. Wann endet er?","opts":["10:45 Uhr","11:00 Uhr","10:30 Uhr","11:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 10:30 Uhr und dauert 45 Minuten. Wann endet er?","opts":["11:15 Uhr","11:30 Uhr","11:00 Uhr","11:45 Uhr"],"ans":0},{"q":"Der Film beginnt um 10:45 Uhr und dauert 60 Minuten. Wann endet er?","opts":["11:45 Uhr","12:00 Uhr","11:30 Uhr","12:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 10:00 Uhr und dauert 30 Minuten. Wann endet er?","opts":["10:30 Uhr","10:45 Uhr","10:15 Uhr","11:00 Uhr"],"ans":0},{"q":"Der Film beginnt um 10:15 Uhr und dauert 45 Minuten. Wann endet er?","opts":["11:00 Uhr","11:15 Uhr","10:45 Uhr","11:30 Uhr"],"ans":0},{"q":"Der Film beginnt um 10:30 Uhr und dauert 60 Minuten. Wann endet er?","opts":["11:30 Uhr","11:45 Uhr","11:15 Uhr","12:00 Uhr"],"ans":0},{"q":"Der Film beginnt um 10:45 Uhr und dauert 15 Minuten. Wann endet er?","opts":["11:00 Uhr","11:15 Uhr","10:45 Uhr","11:30 Uhr"],"ans":0},{"q":"Der Film beginnt um 10:00 Uhr und dauert 45 Minuten. Wann endet er?","opts":["10:45 Uhr","11:00 Uhr","10:30 Uhr","11:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 11:00 Uhr und dauert 15 Minuten. Wann endet er?","opts":["11:15 Uhr","11:30 Uhr","11:00 Uhr","11:45 Uhr"],"ans":0},{"q":"Der Film beginnt um 11:15 Uhr und dauert 30 Minuten. Wann endet er?","opts":["11:45 Uhr","12:00 Uhr","11:30 Uhr","12:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 11:30 Uhr und dauert 45 Minuten. Wann endet er?","opts":["12:15 Uhr","12:30 Uhr","12:00 Uhr","12:45 Uhr"],"ans":0},{"q":"Der Film beginnt um 11:45 Uhr und dauert 60 Minuten. Wann endet er?","opts":["12:45 Uhr","13:00 Uhr","12:30 Uhr","13:15 Uhr"],"ans":0},{"q":"Der Film beginnt um 11:00 Uhr und dauert 30 Minuten. Wann endet er?","opts":["11:30 Uhr","11:45 Uhr","11:15 Uhr","12:00 Uhr"],"ans":0},{"q":"Der Film beginnt um 11:15 Uhr und dauert 45 Minuten. Wann endet er?","opts":["12:00 Uhr","12:15 Uhr","11:45 Uhr","12:30 Uhr"],"ans":0},{"q":"Der Film beginnt um 11:30 Uhr und dauert 60 Minuten. Wann endet er?","opts":["12:30 Uhr","12:45 Uhr","12:15 Uhr","13:00 Uhr"],"ans":0},{"q":"Der Film beginnt um 11:45 Uhr und dauert 15 Minuten. Wann endet er?","opts":["12:00 Uhr","12:15 Uhr","11:45 Uhr","12:30 Uhr"],"ans":0},{"q":"Der Film beginnt um 11:00 Uhr und dauert 45 Minuten. Wann endet er?","opts":["11:45 Uhr","12:00 Uhr","11:30 Uhr","12:15 Uhr"],"ans":0}];
+  let order=[], idx=0, score=0, locked=false;
+  const qText=document.getElementById('qText'), optsEl=document.getElementById('opts'), fb=document.getElementById('fb'), roundEl=document.getElementById('roundEl'), scoreEl=document.getElementById('scoreEl'), restartBtn=document.getElementById('restartBtn');
+
+  document.getElementById('skinSel').addEventListener('change', e => { document.body.setAttribute('data-skin', e.target.value); beep(520,0.06); });
+
+  function shuffle(items) {
+    for (let i=items.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [items[i],items[j]]=[items[j],items[i]]; }
+    return items;
+  }
+  function start() {
+    const roundCount=Math.max(1,Math.min(50,Number(window.__MAUSORBIT_GAME_SETUP__?.setting)||50)); order=shuffle([...QUESTIONS]).slice(0,roundCount); idx=0; score=0; locked=false;
+    restartBtn.style.display='none'; show();
+  }
+
+  const feedbackPicture = window.MausOrbitPictures?.slot(fb);
+  function show() {
+    window.MausOrbitPictures?.clear(feedbackPicture);
+    roundEl.textContent='Runde '+Math.min(idx+1,order.length)+'/'+order.length;
+    scoreEl.textContent='Punkte: '+score;
+    if (idx>=order.length) {
+      qText.textContent='🎉 Geschafft! '+score+' von '+(order.length*10)+' Punkten!';
+      optsEl.innerHTML=''; fb.textContent='Super gemacht!'; fb.className='fb ok';
+      restartBtn.style.display='inline-block'; beep(660,0.16,'triangle'); return;
+    }
+    const cur=order[idx];
+    qText.textContent=cur.q; fb.textContent=''; fb.className='fb'; optsEl.innerHTML='';
+    const choices=shuffle(cur.opts.map((label,index)=>({label,correct:index===cur.ans})));
+    window.MausOrbitTaskEngine.mountFlyingChoiceRunner(optsEl, choices, (choice, button) => {
+      const { correct } = choice;
+      if(locked) return;
+      if(correct) {
+        locked=true; score+=10; button.classList.add('ok'); fb.textContent='✅ Richtig! +10 Punkte'; fb.className='fb ok';
+        const pictureId = /\b(morgen|tageszeit)\w*/i.test(cur.q) ? 'D03' : /\b(uhr|zeiger)\w*/i.test(cur.q) ? 'V-U' : null;
+        window.MausOrbitPictures?.put(feedbackPicture, pictureId, 'context');
+        beep(587,0.1,'triangle'); setTimeout(()=>beep(880,0.14,'triangle'),90);
+        setTimeout(()=>{ idx++; locked=false; show(); }, 750);
+      } else {
+        button.classList.add('err'); fb.textContent='❌ Leider falsch – versuche es noch einmal!'; fb.className='fb err';
+        beep(180,0.18,'sawtooth');
+      }
+    });
+  }
+  restartBtn.onclick=start;
+  start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# Preserve the exact bytes used for the offline build and checksums.
+* -text
+*.hdr binary

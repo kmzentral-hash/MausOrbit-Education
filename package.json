@@ -1,0 +1,34 @@
+{
+  "name": "mausorbit-education",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "build:alphabet": "node scripts/build-alphabet.mjs",
+    "check:alphabet": "node scripts/build-alphabet.mjs --check",
+    "test:alphabet": "python tests/alphabet-racer.py",
+    "test:audio": "python tests/background-audio.py",
+    "test:words": "python tests/word-racer.py",
+    "test": "node --test",
+    "check": "node scripts/build.mjs --check",
+    "lint": "eslint \"src/**/*.js\" \"scripts/**/*.mjs\" \"tests/**/*.mjs\" eslint.config.mjs",
+    "format": "prettier --write \"src/**/*.js\" src/style.css \"scripts/**/*.mjs\" \"tests/**/*.mjs\" eslint.config.mjs .prettierrc.json package.json",
+    "format:check": "prettier --check \"src/**/*.js\" src/style.css \"scripts/**/*.mjs\" \"tests/**/*.mjs\" eslint.config.mjs .prettierrc.json package.json",
+    "quality": "npm run lint && npm run format:check",
+    "test:flying-answers": "python tests/flying-answer-options.py"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "esbuild": "0.28.2",
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.3"
+  }
+}

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Music Galaxy – MausOrbit Education</title>
+<style>
+  :root { --bg: #060916; --panel: rgba(16,22,44,0.92); --cyan: #00f0ff; --blue: #00a8ff; --violet: #9d4edd; --gold: #ffd166; --text: #f4f7ff; }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; }
+  #app { position: fixed; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; }
+  .hidden { display: none !important; }
+  .bar { display: flex; justify-content: space-between; align-items: center; }
+  .btn { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.2); color: #fff; border-radius: 12px; padding: 10px 16px; font-weight: 700; cursor: pointer; }
+  .btn-primary { background: linear-gradient(135deg, var(--blue), var(--violet)); border: none; }
+  .stage { margin: auto; width: 100%; max-width: 640px; background: var(--panel); border: 1px solid rgba(0,240,255,0.35); border-radius: 22px; padding: 20px; text-align: center; }
+  .pads { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 20px 0; }
+  .pad { width: 72px; height: 90px; border-radius: 16px; border: 2px solid #fff; color: #fff; font-weight: 900; font-size: 1.2rem; cursor: pointer; transition: transform 0.1s; }
+  .pad.lit { transform: scale(1.12); box-shadow: 0 0 24px #fff; }
+  .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(4,6,18,0.92); }
+  .panel { width: 100%; max-width: 500px; background: var(--panel); border: 1px solid rgba(0,240,255,0.35); border-radius: 22px; padding: 24px; text-align: center; }
+  .title { font-size: 2rem; font-weight: 900; background: linear-gradient(90deg, var(--cyan), #fff, var(--gold)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  .pad { position:relative; isolation:isolate; overflow:hidden; background:#10233a; }
+  .pad::before { content:""; position:absolute; inset:10% 2% 0; pointer-events:none; clip-path:polygon(44% 0,56% 0,98% 100%,2% 100%); background:repeating-linear-gradient(170deg,transparent 0 11px,#bedffc55 13px 15px,transparent 17px 22px),linear-gradient(#254c67,#376b8c); }
+  .pad-face { position:relative; z-index:1; display:grid; place-items:center; min-block-size:3.1rem; border:1px solid #e2f5fc; border-radius:10px; background:linear-gradient(#121b3290,#121b32b0),var(--pad-color); box-shadow:0 4px 12px #0008; text-shadow:0 1px 3px #000; pointer-events:none; }
+  .pad.pad-arrival .pad-face { animation:music-pad-arrival 1.85s cubic-bezier(.56,.05,.79,.78) both; animation-delay:calc(var(--arrival-index)*68ms); }
+  .pad:focus-visible { outline:3px solid #ffd166; outline-offset:2px; }
+  .pad.pad-arrival:focus-visible .pad-face { animation:none; }
+  .pad.lit .pad-face { color:#102031; background:#fff; text-shadow:none; }
+  @keyframes music-pad-arrival { from { transform:perspective(200px) translateY(-90%) translateZ(-215px) rotateX(19deg); opacity:.2; } to { transform:none; opacity:1; } }
+  @media (prefers-reduced-motion:reduce) { .pad,.pad.pad-arrival .pad-face { animation:none; transition:none; transform:none; } }
+</style>
+</head>
+<body>
+<div id="app" class="hidden">
+  <div class="bar">
+    <div style="font-weight:700;">Mission <span id="hudProg">1 / 50</span></div>
+    <button class="btn" id="btnMenu">🏠 Menü</button>
+  </div>
+  <div class="stage">
+    <h2 style="color:var(--gold);">Hör zu und spiele nach!</h2>
+    <div class="pads" id="padsRow"></div>
+    <button class="btn btn-primary" id="btnPlaySeq">🔊 Melodie abspielen</button>
+    <p id="qFeedback" style="margin-top:10px; min-height:1.3em; color:var(--cyan); font-weight:700;"></p>
+  </div>
+  <div></div>
+</div>
+
+<div id="menuOverlay" class="overlay">
+  <div class="panel">
+    <div data-education-context="D04" hidden></div>
+    <h1 class="title">Music Galaxy</h1>
+    <p style="color:var(--gold); margin:6px 0 18px;">MausOrbit Education • Töne &amp; Rhythmus</p>
+    <button class="btn btn-primary" id="btnStart">🎵 Musik starten</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const NOTES = [
+    { name: 'C', freq: 261.63, color: '#ff4d6d' },
+    { name: 'D', freq: 293.66, color: '#ff9e00' },
+    { name: 'E', freq: 329.63, color: '#ffd166' },
+    { name: 'G', freq: 392.00, color: '#06d6a0' },
+    { name: 'A', freq: 440.00, color: '#00f0ff' }
+  ];
+  const learnerGrade = Math.max(1, Math.min(4, Number(window.__MAUSORBIT_LEARNER_PROFILE__?.grade) || 1));
+  function makeMissionPool(grade) {
+    let state = (0x4d595df4 ^ (grade * 0x45d9f3b)) >>> 0;
+    const random = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 4294967296; };
+    const maxLength = [4, 5, 6, 7][grade - 1];
+    const pool = [], used = new Set();
+    for (let mission = 0; mission < 50; mission++) {
+      const length = Math.min(maxLength, 3 + Math.floor(mission / 10));
+      let sequence, signature;
+      do {
+        sequence = [];
+        while (sequence.length < length) {
+          const note = Math.floor(random() * NOTES.length);
+          if (note !== sequence.at(-1)) sequence.push(note);
+        }
+        signature = sequence.join('');
+      } while (used.has(signature));
+      used.add(signature); pool.push(sequence);
+    }
+    return pool;
+  }
+  const requestedMissions = Math.max(1, Math.min(50, Number(window.__MAUSORBIT_GAME_SETUP__?.setting) || 50));
+  const SEQS = makeMissionPool(learnerGrade).slice(0, requestedMissions);
+  let seqIdx = 0, userStep = 0, ctx = null, advanceTimer = null, playingSequence = false, sequenceComplete = false;
+  let playbackTimers = [];
+  const padTimers = new Map();
+  const pads = [];
+  let arrivedMission = null;
+
+  function enableMissionPads() {
+    pads.forEach(pad => { pad.disabled = false; });
+    if (arrivedMission === seqIdx) return;
+    arrivedMission = seqIdx;
+    pads.forEach(pad => { pad.classList.remove('pad-arrival'); });
+    // Restart CSS animations even after a rapid menu/restart action.
+    void document.getElementById('padsRow').offsetWidth;
+    pads.forEach(pad => { pad.classList.add('pad-arrival'); });
+  }
+
+
+  function clearPlayback() {
+    playbackTimers.forEach(clearTimeout);
+    playbackTimers = [];
+    padTimers.forEach(clearTimeout);
+    padTimers.clear();
+    playingSequence = false;
+    pads.forEach(pad => { pad.disabled = false; pad.classList.remove('lit', 'pad-arrival'); });
+    document.getElementById('btnPlaySeq').textContent = '🔊 Melodie abspielen';
+  }
+
+  function schedulePlayback(callback, delay) {
+    const timer = setTimeout(() => {
+      playbackTimers = playbackTimers.filter(active => active !== timer);
+      callback();
+    }, delay);
+    playbackTimers.push(timer);
+  }
+
+  function playNote(i) {
+    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
+    if (ctx) {
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const o = ctx.createOscillator(), g = ctx.createGain(), now = ctx.currentTime;
+      o.type = 'triangle'; o.frequency.setValueAtTime(NOTES[i].freq, now);
+      g.gain.setValueAtTime(0.001, now); g.gain.linearRampToValueAtTime(0.25, now + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+      o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.36);
+    }
+    const pad = pads[i];
+    if (pad) {
+      pad.classList.add('lit');
+      clearTimeout(padTimers.get(pad));
+      const timer = setTimeout(() => { pad.classList.remove('lit'); padTimers.delete(pad); }, 250);
+      padTimers.set(pad, timer);
+    }
+  }
+
+  const row = document.getElementById('padsRow');
+  NOTES.forEach((n, i) => {
+    const b = document.createElement('button');
+    b.className = 'pad';
+    b.type = 'button';
+    b.style.setProperty('--pad-color', n.color);
+    b.style.setProperty('--arrival-index', String(i));
+    const face = document.createElement('span');
+    face.className = 'pad-face';
+    face.textContent = n.name;
+    b.append(face);
+    b.onclick = () => {
+      if (playingSequence || sequenceComplete) return;
+      playNote(i);
+      const target = SEQS[seqIdx];
+      if (i === target[userStep]) {
+        userStep++;
+        if (userStep >= target.length) {
+          document.getElementById('qFeedback').textContent = 'Wunderbar nachgespielt!';
+          pads.forEach(pad => { pad.disabled = true; });
+          clearTimeout(advanceTimer);
+          advanceTimer = setTimeout(() => {
+            advanceTimer = null;
+            userStep = 0;
+            if (seqIdx + 1 >= SEQS.length) {
+              sequenceComplete = true;
+              document.getElementById('qFeedback').textContent = 'Alle 50 Musikmissionen geschafft! Starte über das Menü eine neue Runde.';
+              return;
+            }
+            seqIdx++;
+            enableMissionPads();
+            document.getElementById('hudProg').textContent = `${seqIdx + 1} / ${SEQS.length}`;
+            document.getElementById('qFeedback').textContent = '';
+          }, 700);
+        }
+      } else {
+        userStep = 0;
+        document.getElementById('qFeedback').textContent = 'Versuch es nochmal von vorn!';
+      }
+    };
+    row.appendChild(b);
+    pads.push(b);
+  });
+
+  document.getElementById('btnPlaySeq').onclick = () => {
+    if (sequenceComplete) return;
+    if (playingSequence) { clearPlayback(); return; }
+    clearTimeout(advanceTimer); advanceTimer = null;
+    pads.forEach(pad => { pad.disabled = false; });
+    clearPlayback();
+    userStep = 0;
+    playingSequence = true;
+    pads.forEach(pad => { pad.disabled = true; });
+    document.getElementById('btnPlaySeq').textContent = '■ Wiedergabe stoppen';
+    SEQS[seqIdx].forEach((nIdx, k) => schedulePlayback(() => playNote(nIdx), k * 450));
+    schedulePlayback(() => {
+      playingSequence = false;
+      pads.forEach(pad => { pad.disabled = false; });
+      document.getElementById('btnPlaySeq').textContent = '🔊 Melodie abspielen';
+    }, (SEQS[seqIdx].length - 1) * 450 + 420);
+  };
+
+  document.getElementById('btnStart').onclick = () => {
+    clearPlayback(); clearTimeout(advanceTimer); advanceTimer = null;
+    seqIdx = 0; userStep = 0; sequenceComplete = false;
+    arrivedMission = null;
+    document.getElementById('hudProg').textContent = `1 / ${SEQS.length}`;
+    document.getElementById('qFeedback').textContent = '';
+    if (ctx?.state === 'suspended') ctx.resume().catch(() => {});
+    document.getElementById('menuOverlay').classList.add('hidden');
+    document.getElementById('app').classList.remove('hidden');
+    enableMissionPads();
+  };
+  document.getElementById('btnMenu').onclick = () => {
+    clearPlayback(); clearTimeout(advanceTimer); advanceTimer = null; userStep = 0;
+    if (ctx?.state === 'running') ctx.suspend().catch(() => {});
+    document.getElementById('app').classList.add('hidden');
+    document.getElementById('menuOverlay').classList.remove('hidden');
+  };
+})();
+</script>
+</body>
+</html>

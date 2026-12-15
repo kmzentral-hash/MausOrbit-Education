@@ -6,11 +6,13 @@
 
 17 Minispiele und fünf interaktive Weltstudien für die Klassen 1 bis 4. Für den Offline-Start genügt ein aktueller Browser. Für das Spielen sind weder ein Konto noch eine Cloud-KI noch eine kostenpflichtige API nötig. KI wurde bei Entwicklung und einzelnen Lernbildern eingesetzt, nicht zur Bewertung der Kinder.
 
-## Schnellstart
+## Schnellstart unter Windows
 
-1. Das Quell-ZIP unter [GitHub Releases](https://github.com/kmzentral-hash/MausOrbit-Education/releases) herunterladen und vollständig in einen Ordner entpacken.
-2. `dist/index.html` doppelklicken. Kein Server und keine Installation erforderlich.
-3. In der Spielebibliothek ein Spiel auswählen und die Runde starten. Die profilbezogenen Einstellungen und Bestleistungen können von der App lokal im Browser gespeichert und dort gelöscht werden.
+1. [Aktuelles ZIP herunterladen](https://github.com/kmzentral-hash/MausOrbit-Education/archive/refs/heads/main.zip) und vollständig entpacken.
+2. Im entpackten Hauptordner **`start.bat` doppelklicken**. Die App öffnet sich im Standardbrowser. Kein Node.js, npm oder Internetzugang nötig.
+3. In der Spielebibliothek ein Spiel auswählen und die Runde starten.
+
+Der ältere Release-Download v0.1.0 enthält noch den vorherigen Starter. Für den Ein-Klick-Start bitte das oben verlinkte aktuelle ZIP verwenden.
 
 ## Funktionen
 
@@ -34,7 +36,7 @@ npm run check
 npm run check:alphabet
 ```
 
-Der Windows-Starter `start.bat` baut mit den vorhandenen Entwicklungsabhängigkeiten und öffnet die lokale App. `python scripts/package.py` erstellt das Quell-ZIP samt SHA-256. Die Downloads und Prüfsummen gehören zur jeweiligen GitHub-Vorabversion, nicht in die Versionshistorie.
+Für einen Neubau unter Windows nach `npm ci` die Option `start.bat --no-browser` verwenden. Danach öffnet `start.bat` den fertigen Build. `python scripts/package.py` erstellt das Quell-ZIP samt SHA-256. Die Downloads und Prüfsummen gehören zur jeweiligen GitHub-Vorabversion, nicht in die Versionshistorie.
 
 ## Vorschau und Grenzen
 
